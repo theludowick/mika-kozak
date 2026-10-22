@@ -1,5 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
+import { Touchable } from './Touchable';
 import { C, FONT } from '../../constants/theme';
 
 interface FilterChipProps {
@@ -10,7 +11,7 @@ interface FilterChipProps {
 
 export function FilterChip({ label, selected, onPress }: FilterChipProps) {
   return (
-    <TouchableOpacity
+    <Touchable
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
@@ -18,29 +19,32 @@ export function FilterChip({ label, selected, onPress }: FilterChipProps) {
       style={[styles.chip, selected && styles.chipSelected]}
     >
       <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
 const styles = StyleSheet.create({
   chip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 20,
+    minHeight: 40,
+    justifyContent: 'center',
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: C.border,
     backgroundColor: C.surface,
   },
   chipSelected: {
     borderColor: C.primary,
-    backgroundColor: C.primaryMuted,
+    backgroundColor: C.primary,
   },
   label: {
-    color: C.textSub,
-    fontSize: 13,
-    fontFamily: FONT.medium,
+    color: C.text,
+    fontSize: 12.5,
+    fontFamily: FONT.semiBold,
   },
   labelSelected: {
-    color: C.primary,
+    color: C.bg,
+    fontFamily: FONT.bold,
   },
 });

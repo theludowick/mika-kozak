@@ -1,0 +1,19 @@
+{
+  "runs": [
+    {
+      "date": "2026-08-17T05:51:07.496555+00:00",
+      "input_tokens": 502713,
+      "output_tokens": 0,
+      "files": 178
+    },
+    {
+      "date": "2026-08-17T06:02:38.101632+00:00",
+      "input_tokens": 148660,
+      "output_tokens": 0,
+      "files": 178,
+      "note": "docs-chunk-completion-followup"
+    }
+  ],
+  "total_input_tokens": 651373,
+  "total_output_tokens": 0
+}

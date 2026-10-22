@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from './Button';
+import { C, FONT } from '../../constants/theme';
 
 interface EmptyStateProps {
   title: string;
@@ -30,17 +31,17 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    color: 'rgba(245,234,214,0.7)',
-    fontSize: 19,
-    fontWeight: '700',
+    color: C.text,
+    fontSize: 17,
+    fontFamily: FONT.bold,
     textAlign: 'center',
   },
   message: {
-    color: 'rgba(245,234,214,0.4)',
-    fontSize: 14,
+    color: C.textSub,
+    fontSize: 13,
+    fontFamily: FONT.regular,
     textAlign: 'center',
-    lineHeight: 22,
-    fontStyle: 'italic',
+    lineHeight: 20,
   },
   button: {
     marginTop: 8,

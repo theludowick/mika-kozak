@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { useRouter, Stack } from 'expo-router';
+import { View, Text, ScrollView, StyleSheet, Modal } from 'react-native';
+import { Touchable } from '../../components/ui/Touchable';
+import { useRouter, Stack, useNavigation } from 'expo-router';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { HeaderBackButton } =
+  require('expo-router/build/react-navigation/elements/index') as typeof import('expo-router/build/react-navigation/elements/index');
 import type { MenuItem, LocationCode } from '../../types/menu';
 import { resolveField, resolveRelatedIds, LOCATION_NAMES } from '../../types/menu';
+import type { BnBlock } from '../../types/sop';
+import { ReadOnlyBlock } from '../../components/editor/BlockEditor';
 import { ImageWithFallback } from '../../components/ui/ImageWithFallback';
 import { PhotoCarousel } from './components/PhotoCarousel';
 import { AdminEditPanel } from './AdminEditPanel';
@@ -20,42 +26,32 @@ interface MenuItemDetailScreenProps {
 
 interface Section {
   label: string;
-  value: string;
-}
-
-function FormattedText({ text, style }: { text: string; style: object }) {
-  const parts = text.split(/(\*[^*]+\*|_[^_]+_)/g);
-  return (
-    <Text style={style}>
-      {parts.map((part, i) => {
-        if (part.length > 2 && part.startsWith('*') && part.endsWith('*')) {
-          return <Text key={i} style={{ fontFamily: FONT.bold }}>{part.slice(1, -1)}</Text>;
-        }
-        if (part.length > 2 && part.startsWith('_') && part.endsWith('_')) {
-          return <Text key={i} style={{ fontStyle: 'italic', color: C.textSub }}>{part.slice(1, -1)}</Text>;
-        }
-        return part;
-      })}
-    </Text>
-  );
+  value: BnBlock[];
 }
 
 function getSections(item: MenuItem, location: LocationCode): Section[] {
   return [
-    { label: 'Ingredients',  value: resolveField(item, location, 'ingredients') },
-    { label: 'Description',  value: resolveField(item, location, 'description') },
+    { label: 'Ingredients', value: resolveField(item, location, 'ingredients') },
+    { label: 'Description', value: resolveField(item, location, 'description') },
     { label: 'Presentation', value: resolveField(item, location, 'presentation') },
-    { label: 'Takeout',      value: resolveField(item, location, 'takeout') },
-    { label: 'Facts',        value: resolveField(item, location, 'facts') },
-    { label: 'Upsell',       value: resolveField(item, location, 'upsell') },
-  ].filter((s) => s.value.trim() !== '');
+    { label: 'Takeout', value: resolveField(item, location, 'takeout') },
+    { label: 'Facts', value: resolveField(item, location, 'facts') },
+    { label: 'Upsell', value: resolveField(item, location, 'upsell') },
+  ].filter((s) => s.value.length > 0);
 }
 
-export function MenuItemDetailScreen({ item, selectedLocation, allItems, autoEdit }: MenuItemDetailScreenProps) {
+export function MenuItemDetailScreen({
+  item,
+  selectedLocation,
+  allItems,
+  autoEdit,
+}: MenuItemDetailScreenProps) {
   const router = useRouter();
+  const navigation = useNavigation();
   const { isAdmin } = useAuth();
-  const [isEditing, setIsEditing]       = useState(autoEdit ?? false);
-  const [showReport, setShowReport]     = useState(false);
+  const [isEditing, setIsEditing] = useState(autoEdit ?? false);
+  const [showReport, setShowReport] = useState(false);
+  const handleSopLink = (sopId: string) => router.push(`/sop/${sopId}` as never);
 
   // Admin edit mode — full-screen panel
   if (isEditing && isAdmin) {
@@ -80,7 +76,21 @@ export function MenuItemDetailScreen({ item, selectedLocation, allItems, autoEdi
   return (
     <View style={styles.root}>
       {/* Restore default header when not in edit mode */}
-      <Stack.Screen options={{ headerLeft: undefined, headerTitle: '', headerRight: () => <LocationHeaderButton />, gestureEnabled: true }} />
+      <Stack.Screen
+        options={{
+          headerLeft: navigation.canGoBack()
+            ? undefined
+            : () => (
+                <HeaderBackButton
+                  onPress={() => router.replace('/(tabs)/learning-menu')}
+                  tintColor={C.text}
+                />
+              ),
+          headerTitle: '',
+          headerRight: () => <LocationHeaderButton />,
+          gestureEnabled: true,
+        }}
+      />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.carouselWrap}>
@@ -106,7 +116,15 @@ export function MenuItemDetailScreen({ item, selectedLocation, allItems, autoEdi
           sections.map((sec) => (
             <View key={sec.label} style={styles.section}>
               <Text style={styles.sectionLabel}>{sec.label}</Text>
-              <FormattedText text={sec.value} style={styles.sectionText} />
+              {sec.value.map((block, idx) => (
+                <ReadOnlyBlock
+                  key={block.id}
+                  block={block}
+                  index={idx}
+                  blocks={sec.value}
+                  onSopLink={handleSopLink}
+                />
+              ))}
             </View>
           ))
         ) : (
@@ -119,7 +137,7 @@ export function MenuItemDetailScreen({ item, selectedLocation, allItems, autoEdi
           <View style={styles.relatedSection}>
             <Text style={styles.relatedHeader}>Related Items</Text>
             {relatedItems.map((rel) => (
-              <TouchableOpacity
+              <Touchable
                 key={rel.id}
                 style={styles.relatedCard}
                 onPress={() => router.push(`/menu/${rel.id}`)}
@@ -128,7 +146,14 @@ export function MenuItemDetailScreen({ item, selectedLocation, allItems, autoEdi
               >
                 {rel.imageUrl ? (
                   <View style={styles.relatedThumb}>
-                    <ImageWithFallback uri={rel.imageUrl} aspectRatio={1} contentFit="cover" />
+                    <ImageWithFallback
+                      uri={rel.imageUrl}
+                      aspectRatio={1}
+                      contentFit="cover"
+                      photoWidth={rel.photos[0]?.width}
+                      photoHeight={rel.photos[0]?.height}
+                      accessibilityLabel={`Photo of ${rel.name}`}
+                    />
                   </View>
                 ) : (
                   <View style={[styles.relatedThumb, styles.relatedThumbPlaceholder]} />
@@ -142,25 +167,25 @@ export function MenuItemDetailScreen({ item, selectedLocation, allItems, autoEdi
                   ) : null}
                 </View>
                 <Text style={styles.relatedArrow}>›</Text>
-              </TouchableOpacity>
+              </Touchable>
             ))}
           </View>
         )}
-        <TouchableOpacity style={styles.reportBtn} onPress={() => setShowReport(true)}>
-          <Text style={styles.reportBtnText}>⚑  Report incorrect information</Text>
-        </TouchableOpacity>
+        <Touchable style={styles.reportBtn} onPress={() => setShowReport(true)}>
+          <Text style={styles.reportBtnText}>⚑ Report incorrect information</Text>
+        </Touchable>
       </ScrollView>
 
       {/* Floating edit button — admin only */}
       {isAdmin && (
-        <TouchableOpacity
+        <Touchable
           style={styles.floatingEditBtn}
           onPress={() => setIsEditing(true)}
           accessibilityRole="button"
           accessibilityLabel="Edit item"
         >
           <Text style={styles.floatingEditIcon}>✎</Text>
-        </TouchableOpacity>
+        </Touchable>
       )}
 
       <ReportIssueModal
@@ -197,42 +222,58 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 10,
     shadowColor: '#000',
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.08,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
+    elevation: 2,
   },
   floatingEditIcon: { fontSize: 17, color: C.textSub },
 
-  header:        { marginBottom: 24 },
-  breadcrumb:    { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
+  header: { marginBottom: 20 },
+  breadcrumb: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   breadcrumbCategory: {
-    fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase',
-    color: C.primary, fontFamily: FONT.semiBold,
+    fontSize: 10.5,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: C.greenLabel,
+    fontFamily: FONT.bold,
   },
-  breadcrumbSep: { fontSize: 11, color: C.textMuted, fontFamily: FONT.regular },
-  breadcrumbSub: { fontSize: 11, color: C.textMuted, fontFamily: FONT.medium, textTransform: 'uppercase', letterSpacing: 1 },
-  name:          { fontSize: 26, fontFamily: FONT.extraBold, color: C.text, marginBottom: 6, lineHeight: 33 },
+  breadcrumbSep: { fontSize: 10.5, color: C.greenLabel, fontFamily: FONT.bold },
+  breadcrumbSub: {
+    fontSize: 10.5,
+    color: C.greenLabel,
+    fontFamily: FONT.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+  },
+  name: {
+    fontSize: 24,
+    fontFamily: FONT.extraBold,
+    color: C.text,
+    letterSpacing: -0.3,
+    marginBottom: 6,
+    lineHeight: 30,
+  },
 
   section: {
-    marginBottom: 24,
-    paddingBottom: 24,
+    marginBottom: 14,
+    paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
   },
   sectionLabel: {
-    fontSize: 10,
-    letterSpacing: 3,
+    fontSize: 10.5,
+    letterSpacing: 1.5,
     textTransform: 'uppercase',
     color: C.textMuted,
-    fontFamily: FONT.semiBold,
-    marginBottom: 10,
+    fontFamily: FONT.bold,
+    marginBottom: 6,
   },
   sectionText: {
-    fontSize: 15,
-    color: C.text,
+    fontSize: 14,
+    color: C.textBody,
     fontFamily: FONT.regular,
-    lineHeight: 25,
+    lineHeight: 21,
   },
   emptyNote: {
     color: C.textMuted,
@@ -248,35 +289,40 @@ const styles = StyleSheet.create({
     paddingTop: 22,
   },
   relatedHeader: {
-    fontSize: 10,
-    letterSpacing: 3,
+    fontSize: 10.5,
+    letterSpacing: 1.5,
     textTransform: 'uppercase',
     color: C.textMuted,
-    fontFamily: FONT.semiBold,
-    marginBottom: 14,
+    fontFamily: FONT.bold,
+    marginBottom: 8,
   },
   relatedCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    padding: 8,
+    marginBottom: 8,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
   },
   relatedThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 7,
     overflow: 'hidden',
   },
-  relatedThumbPlaceholder: { backgroundColor: C.surfaceHigh },
-  relatedInfo:  { flex: 1 },
-  relatedName:  { fontSize: 15, color: C.text,    fontFamily: FONT.semiBold },
-  relatedSub:   { fontSize: 12, color: C.textSub, fontFamily: FONT.regular, marginTop: 2 },
-  relatedArrow: { fontSize: 20, color: C.textMuted },
+  relatedThumbPlaceholder: { backgroundColor: C.track },
+  relatedInfo: { flex: 1 },
+  relatedName: { fontSize: 13.5, color: C.text, fontFamily: FONT.bold },
+  relatedSub: { fontSize: 11, color: C.textSub, fontFamily: FONT.regular, marginTop: 2 },
+  relatedArrow: { fontSize: 17, color: C.chevron, paddingRight: 8 },
 
   reportBtn: {
-    marginTop: 32, paddingVertical: 12, alignItems: 'center',
+    marginTop: 32,
+    paddingVertical: 12,
+    alignItems: 'center',
   },
   reportBtnText: { fontSize: 13, color: C.textMuted, fontFamily: FONT.regular },
 });

@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, Image,
-  Modal, Alert, StyleSheet, ActivityIndicator, Platform,
+  View, Text, TextInput, ScrollView, Image,
+  Modal, StyleSheet, ActivityIndicator, Platform,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Category, MenuItem, LocationCode } from '../../../types/menu';
@@ -11,6 +12,7 @@ import { createMenuItem } from '../../../services/menuService';
 import { uploadMenuPhoto } from '../../../services/photoService';
 import { QUERY_KEYS } from '../../../constants/queryKeys';
 import { LocationMultiSelect } from './LocationMultiSelect';
+import { showAppAlert } from '../../../components/ui/AppAlert';
 import { C, FONT } from '../../../constants/theme';
 
 interface ItemFormModalProps {
@@ -92,10 +94,10 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
   const handlePickPhoto = async (source: 'camera' | 'library') => {
     if (source === 'camera') {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') { Alert.alert('Permission needed', 'Camera access is required to take photos.'); return; }
+      if (status !== 'granted') { showAppAlert('Permission needed', 'Camera access is required to take photos.'); return; }
     } else {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') { Alert.alert('Permission needed', 'Photo library access is required.'); return; }
+      if (status !== 'granted') { showAppAlert('Permission needed', 'Photo library access is required.'); return; }
     }
     const result = source === 'camera'
       ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
@@ -109,7 +111,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
   const promptPhotoSource = () => {
     if (pendingImages.length >= 5) return;
     if (Platform.OS === 'web') { void handlePickPhoto('library'); return; }
-    Alert.alert('Add Photo', 'Choose source', [
+    showAppAlert('Add Photo', 'Choose source', [
       { text: 'Take Photo',          onPress: () => void handlePickPhoto('camera') },
       { text: 'Choose from Library', onPress: () => void handlePickPhoto('library') },
       { text: 'Cancel', style: 'cancel' },
@@ -137,7 +139,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      Alert.alert('Required fields', 'Please fill in all required fields highlighted in red.');
+      showAppAlert('Required fields', 'Please fill in all required fields highlighted in red.');
       return;
     }
     setErrors({});
@@ -157,7 +159,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
       onCreated?.(id);
       onClose();
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -171,9 +173,9 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
         {pendingUri ? (
           <>
             <View style={styles.header}>
-              <TouchableOpacity onPress={() => setPendingUri(null)} style={styles.closeBtn}>
+              <Touchable feedback="tint" onPress={() => setPendingUri(null)} style={styles.closeBtn}>
                 <Text style={styles.closeBtnText}>✕</Text>
-              </TouchableOpacity>
+              </Touchable>
               <Text style={{ fontSize: 18, fontFamily: FONT.semiBold, color: C.text }}>Assign Photo</Text>
               <View style={{ width: 32 }} />
             </View>
@@ -198,16 +200,17 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                 placeholderTextColor={C.textMuted}
               />
               <View style={[styles.actionRow, { marginTop: 20 }]}>
-                <TouchableOpacity
+                <Touchable
+                  feedback="tint"
                   style={[styles.saveBtn, pendingLocs.length === 0 && styles.btnDisabled]}
                   onPress={handleConfirmPhoto}
                   disabled={pendingLocs.length === 0}
                 >
                   <Text style={styles.saveBtnText}>Add Photo</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.cancelBtn} onPress={() => setPendingUri(null)}>
+                </Touchable>
+                <Touchable feedback="tint" style={styles.cancelBtn} onPress={() => setPendingUri(null)}>
                   <Text style={styles.cancelBtnText}>Cancel</Text>
-                </TouchableOpacity>
+                </Touchable>
               </View>
             </ScrollView>
           </>
@@ -215,10 +218,11 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
           /* ── Main form ──────────────────────────────────────────────────── */
           <>
             <View style={styles.header}>
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+              <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
                 <Text style={styles.closeBtnText}>✕</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Touchable>
+              <Touchable
+                feedback="tint"
                 style={[styles.headerSaveBtn, saving && styles.btnDisabled]}
                 onPress={() => void handleSubmit()}
                 disabled={saving}
@@ -226,7 +230,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                 {saving
                   ? <ActivityIndicator color="#fff" size="small" />
                   : <Text style={styles.headerSaveBtnText}>Save</Text>}
-              </TouchableOpacity>
+              </Touchable>
             </View>
 
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -239,15 +243,16 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                     {pendingImages.map((img, idx) => (
                       <View key={img.uri + idx} style={styles.photoThumb}>
                         <Image source={{ uri: img.uri }} style={styles.thumbImg} resizeMode="cover" />
-                        <TouchableOpacity style={styles.thumbRemove} onPress={() => removeImage(idx)}>
+                        <Touchable feedback="tint" style={styles.thumbRemove} onPress={() => removeImage(idx)}>
                           <Text style={styles.thumbRemoveText}>✕</Text>
-                        </TouchableOpacity>
+                        </Touchable>
                       </View>
                     ))}
                   </ScrollView>
                 </View>
               )}
-              <TouchableOpacity
+              <Touchable
+                feedback="tint"
                 style={[styles.addPhotoBtn, pendingImages.length >= 5 && styles.btnDisabled]}
                 onPress={promptPhotoSource}
                 disabled={pendingImages.length >= 5}
@@ -255,7 +260,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                 <Text style={styles.addPhotoBtnText}>
                   {pendingImages.length >= 5 ? 'Max 5 photos reached' : '+ Add Photo'}
                 </Text>
-              </TouchableOpacity>
+              </Touchable>
 
               <View style={styles.divider} />
 
@@ -273,7 +278,8 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
               <View style={[styles.twoCol, { marginTop: 16 }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.pickerLabel, errors.category && styles.sectionHeaderError]}>Category *</Text>
-                  <TouchableOpacity
+                  <Touchable
+                    feedback="tint"
                     style={[styles.pickerTrigger, !!initialCategory && styles.pickerLocked, errors.category && styles.pickerError]}
                     onPress={() => { if (!initialCategory) { setCatOpen((v) => !v); setSubCatOpen(false); } }}
                   >
@@ -281,13 +287,14 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                       {form.category || 'Select…'}
                     </Text>
                     {!initialCategory && <Text style={styles.pickerArrow}>{catOpen ? '▲' : '▼'}</Text>}
-                  </TouchableOpacity>
+                  </Touchable>
                   {catOpen && (
                     <View style={styles.dropdown}>
                       <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled>
                         {categories.map((cat) => (
-                          <TouchableOpacity
+                          <Touchable
                             key={cat.id}
+                            feedback="tint"
                             style={[styles.dropdownOption, cat.name === form.category && styles.dropdownOptionActive]}
                             onPress={() => {
                               setForm((f) => ({ ...f, category: cat.name, subCategory: '' }));
@@ -299,7 +306,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                               {cat.name}
                             </Text>
                             {cat.name === form.category && <Text style={styles.dropdownCheck}>✓</Text>}
-                          </TouchableOpacity>
+                          </Touchable>
                         ))}
                       </ScrollView>
                     </View>
@@ -308,7 +315,8 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
 
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.pickerLabel, errors.subCategory && styles.sectionHeaderError]}>Sub-category *</Text>
-                  <TouchableOpacity
+                  <Touchable
+                    feedback="tint"
                     style={[
                       styles.pickerTrigger,
                       !form.category && styles.pickerDisabled,
@@ -323,7 +331,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                     {!!form.category && !initialSubCategory && (
                       <Text style={styles.pickerArrow}>{subCatOpen ? '▲' : '▼'}</Text>
                     )}
-                  </TouchableOpacity>
+                  </Touchable>
                   {subCatOpen && (
                     <View style={styles.dropdown}>
                       <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled>
@@ -333,8 +341,9 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                           </View>
                         ) : (
                           subCatOptions.map((s) => (
-                            <TouchableOpacity
+                            <Touchable
                               key={s.id}
+                              feedback="tint"
                               style={[styles.dropdownOption, s.name === form.subCategory && styles.dropdownOptionActive]}
                               onPress={() => {
                                 setForm((f) => ({ ...f, subCategory: s.name }));
@@ -346,7 +355,7 @@ export function ItemFormModal({ visible, categories, items, initialCategory, ini
                                 {s.name}
                               </Text>
                               {s.name === form.subCategory && <Text style={styles.dropdownCheck}>✓</Text>}
-                            </TouchableOpacity>
+                            </Touchable>
                           ))
                         )}
                       </ScrollView>

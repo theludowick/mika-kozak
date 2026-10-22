@@ -1,0 +1,267 @@
+
+════════════════════════════════════════════════════════════
+ Kozak SOP Migration
+════════════════════════════════════════════════════════════
+
+  Category map : 200 SOPs  (10 skipped)
+  Checkpoint   : 0 pages already done
+  Dry run      : no
+
+
+── Phase 1: Seeding sop_categories ──
+
+  ✓ Employment & Workplace Basics  (12022b5d-e044-4b24-ad38-bc9c2aac982a)
+  ✓ Health, Safety & Emergency  (e9f212b5-b780-4988-b897-f50c20a52f89)
+  ✓ Product & Menu Knowledge  (4fda728c-9477-4156-aa8e-0abd0ace0bd3)
+  ✓ Guest Experience & Service Standards  (b5d44e29-43d4-4cab-a63a-f81c181729fa)
+  ✓ Beverage & Liquor Service  (3558c75d-f4d6-46a2-9d96-d1200a981ff4)
+  ✓ Payments & Cash Handling  (bbd18c4b-7551-452a-beec-c68415bf983e)
+  ✓ Delivery & Takeout  (8f4964fe-80c2-4d05-8da0-5cc4b6299439)
+  ✓ Operations & Equipment  (9321d07b-8647-4d82-a355-07749f6416f0)
+  ✓ Cleaning & Sanitation  (d1c018ef-0848-42f4-852a-fdc43570cc4a)
+  ✓ Opening & Closing  (d9f7a8cb-428a-41e2-be66-5df543f28eff)
+  ✓ Role Duties  (c3a8a978-0324-4560-96f0-1f971fadc274)
+
+── Phase 2: Content migration ──
+
+  160 SOP groups to migrate
+
+  → "Invoices flow (1)                                 " ✓ (12 blocks)
+  → "Invoices flow (1)                                 " ✓ (7 blocks)
+  → "Refunds (1)                                       " ✓ (17 blocks)
+  → "Refunds (1)                                       " ✓ (22 blocks)
+  → "Alarm, Entering & Leaving Restaurant (1)          " ✓ (26 blocks)
+  → "Alarm, Entering & Leaving Restaurant (1)          " ✓ (20 blocks)
+  → "Alarm, Entering & Leaving Restaurant (1)          " ✓ (13 blocks)
+  → "Ice Machine Cleaning (1)                          " 
+  ❌ FAILED: Storage upload failed: The object exceeded the maximum allowed size
+     Checkpoint saved. Re-run to resume from this page.
+
+
+❌ Fatal error: Storage upload failed: The object exceeded the maximum allowed size
+   Checkpoint saved — re-run to resume.
+
+
+════════════════════════════════════════════════════════════
+ Kozak SOP Migration
+════════════════════════════════════════════════════════════
+
+  Category map : 200 SOPs  (10 skipped)
+  Checkpoint   : 7 pages already done
+  Dry run      : no
+
+
+── Phase 1: Seeding sop_categories ──
+
+  ✓ (existing) Employment & Workplace Basics
+  ✓ (existing) Health, Safety & Emergency
+  ✓ (existing) Product & Menu Knowledge
+  ✓ (existing) Guest Experience & Service Standards
+  ✓ (existing) Beverage & Liquor Service
+  ✓ (existing) Payments & Cash Handling
+  ✓ (existing) Delivery & Takeout
+  ✓ (existing) Operations & Equipment
+  ✓ (existing) Cleaning & Sanitation
+  ✓ (existing) Opening & Closing
+  ✓ (existing) Role Duties
+
+── Phase 2: Content migration ──
+
+  160 SOP groups to migrate
+
+  ⏭  skip (checkpoint) "Invoices flow (1)"
+  ⏭  skip (checkpoint) "Invoices flow (1)"
+  ⏭  skip (checkpoint) "Refunds (1)"
+  ⏭  skip (checkpoint) "Refunds (1)"
+  ⏭  skip (checkpoint) "Alarm, Entering & Leaving Restaurant (1)"
+  ⏭  skip (checkpoint) "Alarm, Entering & Leaving Restaurant (1)"
+  ⏭  skip (checkpoint) "Alarm, Entering & Leaving Restaurant (1)"
+  → "Ice Machine Cleaning (1)                          " 
+     ⚠️  File too large (261.5 MB), skipped: 0428a918-576d-83fa-9400-8146f8638914.mp4
+✓ (14 blocks)
+  → "Ice Machine Cleaning (1)                          " ✓ (25 blocks)
+  → "Sanitizers & Chemicals (1)                        " ✓ (26 blocks)
+  → "Sanitizers & Chemicals (1)                        " ✓ (34 blocks)
+  → "Sanitizers & Chemicals (1)                        " ✓ (41 blocks)
+  → "Dishwasher Area Stacking (1)                      " ✓ (21 blocks)
+  → "Dishwasher Area Stacking (1)                      " ✓ (6 blocks)
+  → "Dishwasher Area Stacking (1)                      " ✓ (10 blocks)
+  → "Money Count & EOS Report (1)                      " ✓ (27 blocks)
+  → "Money Count & EOS Report (1)                      " ✓ (10 blocks)
+  → "In case of fire (1)                               " ✓ (14 blocks)
+  → "In case of fire (1)                               " ✓ (21 blocks)
+  → "Receipt reprinting (1)                            " ✓ (8 blocks)
+  → "Receipt reprinting (1)                            " ✓ (16 blocks)
+  → "Gluten-Free and Vegan Items (1)                   " ✓ (18 blocks)
+  → "Gluten-Free and Vegan Items (1)                   " ✓ (23 blocks)
+  → "Last call (1)                                     " ✓ (10 blocks)
+  → "Last call (1)                                     " ✓ (12 blocks)
+  → "Stop List and Running Low (1)                     " ✓ (16 blocks)
+  → "Stop List and Running Low (1)                     " ✓ (15 blocks)
+  → "Checkout (1)                                      " ✓ (32 blocks)
+  → "Products Knowledge (1)                            " ✓ (28 blocks)
+  → "How to Clock In/Out (1)                           " ✓ (26 blocks)
+  → "Push Operations for Employees (1)                 " ✓ (45 blocks)
+  → "Code of Conduct and Respectful Workspace Policy (1" ✓ (67 blocks)
+  → "Dresscode (1)                                     " ✓ (13 blocks)
+  → "Food Safety Rules (FOH) (1)                       " ✓ (26 blocks)
+  → "Food Safety Rules (BOH) (1)                       " ✓ (29 blocks)
+  → "WhatsApp and Communication (1)                    " ✓ (4 blocks)
+  → "Performance and Yellow Cards (1)                  " ✓ (9 blocks)
+  → "Kozak History (1)                                 " ✓ (4 blocks)
+  → "Benefits (Staff Discount & Health Insurance) (1)  " ✓ (32 blocks)
+  → "Front Of The House Handbook  (1)                  " ✓ (51 blocks)
+  → "Why our Sourdough is cool (1)                     " ✓ (50 blocks)
+  → "Unique Selling Proposition (USP) (1)              " ✓ (16 blocks)
+  → "Loyalty Program (1)                               " ✓ (16 blocks)
+  → "Phone etiquette (1)                               " ✓ (14 blocks)
+  → "Dogs (1)                                          " ✓ (7 blocks)
+  → "First responder discount (1)                      " ✓ (14 blocks)
+  → "Declined payment (1)                              " ✓ (15 blocks)
+  → "Serving Liquor (1)                                " ✓ (16 blocks)
+  → "What Documents Can Be Accepted                    " ✓ (3 blocks)
+  → "Bags, Shopping Torba, and Pastry Boxes (1)        " ✓ (24 blocks)
+  → "How to replace a Printer Paper (1)                " ✓ (8 blocks)
+  → "How to refill the Price-gun (1)                   " ✓ (2 blocks)
+  → "Delivery & Takeout Orders Assembly (1)            " ✓ (89 blocks)
+  → "Whole Cakes (1)                                   " ✓ (24 blocks)
+  → " Cake Cutting & Decoration (1)                    " 
+     ⚠️  File too large (801.0 MB), skipped: cf98a918-576d-83a0-b1bc-81f349e6457c.mov
+✓ (24 blocks)
+  → "First Contact with Guests (1)                     " ✓ (18 blocks)
+  → "Allergies (1)                                     " ✓ (6 blocks)
+  → "Problems with Guests and Emergency Situations (1) " ✓ (34 blocks)
+  → "Guests ask for a Manager (1)                      " ✓ (3 blocks)
+  → "Interviews / Resume drop-ins (1)                  " ✓ (4 blocks)
+  → "Serving Borsch (1)                                " ✓ (6 blocks)
+  → "Communication (1)                                 " ✓ (28 blocks)
+  → "Communication with Customers (1)                  " ✓ (34 blocks)
+  → "Learn the menu when it’s updating (1)             " ✓ (6 blocks)
+  → "Acceptable Bills (1)                              " ✓ (6 blocks)
+  → "Signature on receipts (1)                         " ✓ (6 blocks)
+  → "First Aid (1)                                     " ✓ (91 blocks)
+  → "How to pack Buckwheat (1)                         " ✓ (8 blocks)
+  → "How to use Dispenser gun (1)                      " ✓ (12 blocks)
+  → "What is Decaf? (1)                                " ✓ (6 blocks)
+  → "How EI Insurance works (1)                        " ✓ (11 blocks)
+  → "Counterfeit (fake) money (1)                      " ✓ (20 blocks)
+  → "Waste Control (1)                                 " ✓ (26 blocks)
+  → "BB dates (1)                                      " ✓ (24 blocks)
+  → "How to pack T-Shirt (1)                           " 
+     ⚠️  File too large (134.3 MB), skipped: 2b68a918-576d-8275-9b08-814b6b33a91e.mov
+✓ (5 blocks)
+  → "Gift Cards (1)                                    " ✓ (54 blocks)
+  → "Merchandising (1)                                 " ✓ (27 blocks)
+  → "Square SOP (1)                                    " ✓ (27 blocks)
+  → "Feeling Sick (1)                                  " ✓ (25 blocks)
+  → "Receiving Delivery from Suppliers                 " ✓ (42 blocks)
+  → "Preorders (1)                                     " ✓ (36 blocks)
+  → "Prep-Wizard Printing App (1)                      " ✓ (34 blocks)
+  → "Standard Weight of Bakery Items (1)               " ✓ (6 blocks)
+  → "Lost & Found (1)                                  " ✓ (19 blocks)
+  → "Garnishes for Takeout & Delivery Dishes (1)       " ✓ (35 blocks)
+  → "Chicken Kyiv Temperature Measure (1)              " ✓ (6 blocks)
+  → "Kozak Values Manifesto (1)                        " ✓ (25 blocks)
+  → "Promotions & Discounts (1)                        " ✓ (77 blocks)
+  → "Push Operation Self-Onboarding (1)                " ✓ (77 blocks)
+  → "Timer Setup (1)                                   " ✓ (19 blocks)
+  → "Margin Edge Inventory (1)                         " ✓ (29 blocks)
+  → "How to carry glasses and cutlery (1)              " ✓ (3 blocks)
+  → "Deliverect (Delivery Orders) (1)                  " ✓ (64 blocks)
+  → "Salary, Tips and Taxes (1)                        " ✓ (37 blocks)
+  → "Open Hand Service (1)                             " ✓ (5 blocks)
+  → "Bread slicer SOP (1)                              " ✓ (15 blocks)
+  → "Coffee Making (1)                                 " ✓ (56 blocks)
+  → "Sandwich Boards and Outside Menu (1)              " ✓ (12 blocks)
+  → "Washroom for customers (1)                        " ✓ (3 blocks)
+  → "Cleaning of the Pastry Fridge (1)                 " ✓ (27 blocks)
+  → "Dishwasher Machine SOP (1)                        " ✓ (20 blocks)
+  → "Mail & Invoice Flow (1)                           " ✓ (3 blocks)
+  → "Sealing Machine (1)                               " 
+     ⚠️  File too large (60.7 MB), skipped: 0fe8a918-576d-8202-a35f-81bdddc8bc85.mov
+
+     ⚠️  File too large (353.0 MB), skipped: 17b8a918-576d-8309-acf5-816d8f6d556b.mov
+✓ (28 blocks)
+  → "Serving Liquor NW (1)                             " ✓ (18 blocks)
+  → "What Documents Can Be Accepted (1)                " ✓ (3 blocks)
+  → "Average Cooking time NW (1)                       " ✓ (2 blocks)
+  → "Morning Delivery at NW (1)                        " ✓ (67 blocks)
+  → "“Glintwine” Mulled Wine (NW FOH) (1)              " ✓ (16 blocks)
+  → "“Glintwine” Mulled Wine (NW BOH) (1)              " ✓ (10 blocks)
+  → "FP Freezer Defrosting SOP (1)                     " ✓ (16 blocks)
+  → "Ice Maker Descaling (1)                           " ✓ (1 blocks)
+  → "Potato Peeler SOP (1)                             " ✓ (22 blocks)
+  → "How to Clean Icemaker with cleaner descaler (1)   " ✓ (54 blocks)
+  → "Coffee Machine Cleaning (1)                       " ✓ (10 blocks)
+  → "Cash Out & Drawer Report (1)                      " ✓ (19 blocks)
+  → "Average Cooking Time (1)                          " ✓ (5 blocks)
+  → "Wine Knowledge (1)                                " ✓ (50 blocks)
+  → "FP Fridge Water Draining (1)                      " ✓ (12 blocks)
+  → "Blue Chairs Cleaning (1)                          " ✓ (12 blocks)
+  → "Coffee Machine Daily Cleaning (1)                 " ✓ (29 blocks)
+  → "Bread Slicer (1)                                  " ✓ (22 blocks)
+  → "Tock Reservations (1)                             " ✓ (31 blocks)
+  → "How to use Vacuum Sealer (1)                      " ✓ (4 blocks)
+  → "Super Lemonades Assembly (LG, VD & NW) (1)        " ✓ (25 blocks)
+  → "Milk Steamer Cleaning (1)                         " ✓ (7 blocks)
+  → "Kitchen SOP for NW/VD (1)                         " ✓ (121 blocks)
+  → "Mouse Trap SOP (1)                                " ✓ (19 blocks)
+  → "Codes (1)                                         " ✓ (5 blocks)
+  → "History of Building Cordova & Carrall (1)         " ✓ (10 blocks)
+  → "Gastown Specifics (1)                             " ✓ (18 blocks)
+  → "Sanitizer & Glasswasher Test (1)                  " ✓ (12 blocks)
+  → "First Contact (1)                                 " ✓ (57 blocks)
+  → "Receiving order (1)                               " ✓ (13 blocks)
+  → "Customers want to switch table (1)                " ✓ (6 blocks)
+  → "Off-the-Menu Items & Custom Food (1)              " ✓ (10 blocks)
+  → "Taking Payment (1)                                " ✓ (25 blocks)
+  → "Back Area (servers belongings) (1)                " ✓ (1 blocks)
+  → "Proper Cleaning of Metal Straws (1)               " ✓ (4 blocks)
+  → "Table legs adjusting (1)                          " ✓ (4 blocks)
+  → "Time Modifiers and Coures (1)                     " ✓ (11 blocks)
+  → "Taxi for customers (1)                            " ✓ (4 blocks)
+  → "Delivery from VD (1)                              " ✓ (6 blocks)
+  → "Frozen Varenyky (1)                               " ✓ (12 blocks)
+  → "Vancouver Foodie Tours (1)                        " ✓ (9 blocks)
+  → "Sandwich Boards (1)                               " ✓ (6 blocks)
+  → "TakeOut Liquor (1)                                " ✓ (8 blocks)
+  → "Nalyvka – Berry Infused Vodka (1)                 " ✓ (17 blocks)
+  → "Wine Service (1)                                  " ✓ (24 blocks)
+  → "Sanitizer Test (1)                                " ✓ (10 blocks)
+  → "Super Lemonades Assembly (GT & NT) (1)            " ✓ (26 blocks)
+  → "How to Change the Beer Gas Cylinder (1)           " ✓ (46 blocks)
+  → "Advanced Wine Knowledge (1)                       " ✓ (58 blocks)
+  → "Keep Bar Clean and Organized (1)                  " ✓ (14 blocks)
+  → "Pouring liquor depends on weight (1)              " ✓ (3 blocks)
+  → "Bartender’s first contact (1)                     " ✓ (19 blocks)
+  → "How to uncork sparkling wine (1)                  " ✓ (8 blocks)
+  → "How to remove labels from Bottles                 " ✓ (12 blocks)
+  → "Kaffir lime leaf syrup                            " ✓ (15 blocks)
+  → "simple syrup                                      " ✓ (8 blocks)
+  → "Raspberry syrup                                   " ✓ (7 blocks)
+  → "Orange syrup                                      " ✓ (32 blocks)
+  → "Coffee liquor                                     " ✓ (32 blocks)
+  → "Terragon liquor                                   " ✓ (8 blocks)
+  → "Lemongrass syrup                                  " ✓ (7 blocks)
+  → "lavender syrup                                    " ✓ (9 blocks)
+  → "Strawberry syrup                                  " ✓ (7 blocks)
+  → "passion fruit syrup                               " ✓ (6 blocks)
+  → "house-made Pear purée                             " ✓ (14 blocks)
+  → "Khrenovukha (Horseradish Vodka)                   " ✓ (10 blocks)
+  → "Rosemary syrup                                    " ✓ (2 blocks)
+  → "Morning coffee test (1)                           " ✓ (13 blocks)
+  → "“Glintwine” Mulled Wine (1)                       " ✓ (18 blocks)
+  → "Beer Keg Replacement (1)                          " ✓ (13 blocks)
+  → "How to clean Coffee Machine with detergent (1)    " ✓ (23 blocks)
+  → "Milk For Latte and Cappuccino (1)                 " ✓ (3 blocks)
+
+  Done: 168 migrated, 7 skipped (already done)
+
+── Phase 3: Resolving cross-SOP link placeholders ──
+
+  Resolved 15 links across 14 versions
+
+════════════════════════════════════════════════════════════
+ Migration complete
+════════════════════════════════════════════════════════════
+

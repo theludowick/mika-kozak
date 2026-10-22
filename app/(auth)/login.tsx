@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoText: { color: '#fff', fontSize: 24, fontFamily: FONT.bold },
+  logoText: { color: C.bg, fontSize: 24, fontFamily: FONT.bold },
   appName:  { color: C.text,    fontSize: 18, fontFamily: FONT.bold },
   appSub:   { color: C.textSub, fontSize: 12, fontFamily: FONT.regular, marginTop: 1 },
   heading:  { color: C.text,    fontSize: 28, fontFamily: FONT.extraBold, marginBottom: 6 },

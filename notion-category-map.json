@@ -1,0 +1,2086 @@
+{
+  "generatedAt": "2026-07-01T07:33:06.042Z",
+  "instructions": [
+    "Review each entry. Change category, subcategory, or set skip:true as needed.",
+    "NEEDS_REVIEW entries must be assigned a category before migration.",
+    "The migration script reads this file — do not rename or move it.",
+    "Available categories: Employment & Workplace Basics | Health, Safety & Emergency | Product & Menu Knowledge | Guest Experience & Service Standards | Beverage & Liquor Service | Payments & Cash Handling | Delivery & Takeout | Operations & Equipment | Cleaning & Sanitation | Opening & Closing | Role Duties"
+  ],
+  "categories": [
+    "Employment & Workplace Basics",
+    "Health, Safety & Emergency",
+    "Product & Menu Knowledge",
+    "Guest Experience & Service Standards",
+    "Beverage & Liquor Service",
+    "Payments & Cash Handling",
+    "Delivery & Takeout",
+    "Operations & Equipment",
+    "Cleaning & Sanitation",
+    "Opening & Closing",
+    "Role Duties"
+  ],
+  "skipped": [
+    {
+      "id": "38c8a918-576d-8014-b0b2-f47c3f661404",
+      "rawTitle": "[Update Pending] Money Count & EOS Report (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-8068-9b97-e673078c9009",
+      "rawTitle": "[UPDATE PENDING] In case of fire VD (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-8018-923f-c46879d8e2ef",
+      "rawTitle": "[Update Pending] Invoices flow VD (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-80b6-9a43-e92872cf31cb",
+      "rawTitle": "[Update Pending] Sandwich Boards VD (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-80f9-b66a-e5abd8ebdca8",
+      "rawTitle": "[Update Pending] Bread Slicer VD (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-8032-956f-d3144e95fb50",
+      "rawTitle": "[Update Pending] Sanitizers & Chemicals VD (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-801f-8449-dea35ae96294",
+      "rawTitle": "[Update Pending] Dishwasher Area Stacking VD (1)",
+      "folder": "VD",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-8029-9e49-d3d718ba8610",
+      "rawTitle": "Cocktails descriptions (1)",
+      "folder": "GT & NT BAR Position only",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-80a5-abf9-f0f1e8a5312d",
+      "rawTitle": "House-made preps (1)",
+      "folder": "GT & NT BAR Position only",
+      "reason": "skip pattern"
+    },
+    {
+      "id": "38c8a918-576d-80a4-94e6-d4cb54c21ca5",
+      "rawTitle": "Cocktails SOP (1)",
+      "folder": "GT & NT BAR Position only",
+      "reason": "skip pattern"
+    }
+  ],
+  "sops": [
+    {
+      "id": "c088a918-576d-823f-9c45-8122e6776582",
+      "title": "Aurora Pre mix",
+      "rawTitle": "Aurora Pre mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "f228a918-576d-8257-aa28-81cb956120fd",
+      "title": "Beet Vodka",
+      "rawTitle": "Beet Vodka",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "6698a918-576d-8373-8fc2-814c003d4593",
+      "title": "Blood of Earth Pre Mix",
+      "rawTitle": "Blood of Earth Pre Mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "d968a918-576d-8279-999d-011920f2bb35",
+      "title": "Blue Water",
+      "rawTitle": "Blue Water",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "7ca8a918-576d-838f-8356-81593d25af3c",
+      "title": "Caesar pre mix",
+      "rawTitle": "Caesar pre mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "edd8a918-576d-83f8-ad4c-81ae0ef34b63",
+      "title": "Caramelized onions",
+      "rawTitle": "Caramelized onions ",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "2fb8a918-576d-83ee-b734-81e284e82bcf",
+      "title": "Cherry love mix",
+      "rawTitle": "Cherry love mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "fd08a918-576d-836a-9e3e-01a2477fd145",
+      "title": "Chili fleaks Salt",
+      "rawTitle": "Chili fleaks Salt",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "da28a918-576d-82e5-9362-01f3aa0574da",
+      "title": "Cucumber Gin",
+      "rawTitle": "Cucumber Gin",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "35c8a918-576d-82c2-a32d-01a163a46685",
+      "title": "Dehydrated citruses and apples",
+      "rawTitle": "Dehydrated citruses and apples",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "d358a918-576d-8264-b8b4-016f824fb93f",
+      "title": "Formula Yield",
+      "rawTitle": "Formula Yield",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "b078a918-576d-83af-9471-8124621aa1fd",
+      "title": "Ginger water",
+      "rawTitle": "Ginger water",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "38c8a918-576d-803a-81d8-c06fe44333a5",
+      "title": "How to make Matcha",
+      "rawTitle": "How to make Matcha (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "dcb8a918-576d-833f-9303-8109affa1a52",
+      "title": "Lemon Vodka",
+      "rawTitle": "Lemon Vodka",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "3288a918-576d-821d-8d32-81bb64f240ad",
+      "title": "Lychee Lumiere pre mix",
+      "rawTitle": "Lychee Lumiere pre mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "f498a918-576d-82c4-9ec1-014454e43d7a",
+      "title": "Meow-meow pre mix",
+      "rawTitle": "Meow-meow pre mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "fb48a918-576d-830d-b0f7-0161d673e324",
+      "title": "Miso-Salt Caramel",
+      "rawTitle": "Miso-Salt Caramel ",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "2cb8a918-576d-822c-8c90-01858af80514",
+      "title": "Nalyvka",
+      "rawTitle": "Nalyvka",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "c768a918-576d-8361-beb2-01f2eb1de5cf",
+      "title": "Oolong kiss pre mix",
+      "rawTitle": "Oolong kiss pre mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "b978a918-576d-8264-a74d-8120f49f2273",
+      "title": "Pepper vodka",
+      "rawTitle": "Pepper vodka",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "fd28a918-576d-831c-8e48-811ab1c9ffb5",
+      "title": "Pineapple Margarita Pre mix",
+      "rawTitle": "Pineapple Margarita Pre mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "4fb8a918-576d-82cb-8703-0101f80d7ddc",
+      "title": "Pornozirka Pre Mix",
+      "rawTitle": "Pornozirka Pre Mix",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "7b98a918-576d-82e8-a1a1-81716df42152",
+      "title": "Sea Buckthorn puree",
+      "rawTitle": "Sea Buckthorn puree",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "1098a918-576d-82a8-abf5-016057aa3038",
+      "title": "Twin Pickles Pre Mix",
+      "rawTitle": "Twin Pickles Pre Mix ",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "ca78a918-576d-83ff-a221-814cfed4bb1f",
+      "title": "UKR Milk",
+      "rawTitle": "UKR Milk",
+      "folder": "GT & NT BAR Position only",
+      "category": "SKIPPED",
+      "subcategory": null,
+      "confidence": "needs_review",
+      "skip": true
+    },
+    {
+      "id": "38c8a918-576d-809c-b5d3-f2fdfc657e63",
+      "title": "Average Cooking Time",
+      "rawTitle": "Average Cooking Time (1)",
+      "folder": "LG",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8003-8222-ff0a7e326554",
+      "title": "Average Cooking time NW",
+      "rawTitle": "Average Cooking time NW (1)",
+      "folder": "NW",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d3-953e-c5e8efcf8c10",
+      "title": "Back Area (servers belongings)",
+      "rawTitle": "Back Area (servers belongings) (1)",
+      "folder": "GT & NT",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80cd-8dc9-d018bdf318ee",
+      "title": "Codes",
+      "rawTitle": "Codes (1)",
+      "folder": "GT & NT",
+      "category": "Opening & Closing",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8038-91b2-da558dbb2e15",
+      "title": "Dresscode",
+      "rawTitle": "Dresscode (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8086-8694-ef9a3b68e258",
+      "title": "Frozen Varenyky",
+      "rawTitle": "Frozen Varenyky (1)",
+      "folder": "GT & NT",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80bd-b259-fe71466bf63e",
+      "title": "Gastown Specifics",
+      "rawTitle": "Gastown Specifics (1)",
+      "folder": "GT & NT",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-803a-b6b0-d2456306f7d4",
+      "title": "How to refill the Price-gun",
+      "rawTitle": "How to refill the Price-gun (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8092-8dff-e964cc8f896b",
+      "title": "Ice Maker Descaling",
+      "rawTitle": "Ice Maker Descaling (1)",
+      "folder": "VD",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a7-bc88-f2f71fb107b2",
+      "title": "Kitchen SOP for NW/VD",
+      "rawTitle": "Kitchen SOP for NW/VD (1)",
+      "folder": "NW & VD",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-802c-a41e-fa8b4dae3acb",
+      "title": "Merchandising",
+      "rawTitle": "Merchandising (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8042-a2e4-fd58196f5225",
+      "title": "Money Count & EOS Report",
+      "rawTitle": "Money Count & EOS Report (1)",
+      "folder": "NW",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8082-90f7-dcf7908b8c4b",
+      "title": "Money Count & EOS Report",
+      "rawTitle": "Money Count & EOS Report (1)",
+      "folder": "GT & NT",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80f6-9397-fa0587f7442f",
+      "title": "Prep-Wizard Printing App",
+      "rawTitle": "Prep-Wizard Printing App (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8071-add8-e4989040efa7",
+      "title": "Products Knowledge",
+      "rawTitle": "Products Knowledge (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8071-b821-e1dbad1f9913",
+      "title": "Stop List and Running Low",
+      "rawTitle": "Stop List and Running Low (1)",
+      "folder": "NW & VD",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-807d-9ccc-f827257b0c1a",
+      "title": "Stop List and Running Low",
+      "rawTitle": "Stop List and Running Low (1)",
+      "folder": "GT & NT",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-807c-b30e-d0ac370ef40a",
+      "title": "Table legs adjusting",
+      "rawTitle": "Table legs adjusting (1)",
+      "folder": "GT & NT",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80eb-b1ae-c73904b5d058",
+      "title": "Time Modifiers and Coures",
+      "rawTitle": "Time Modifiers and Coures (1)",
+      "folder": "GT & NT",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "34b8a918-576d-8296-b815-01b87ac428a1",
+      "title": "What Documents Can Be Accepted",
+      "rawTitle": "What Documents Can Be Accepted",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "35b8a918-576d-82dd-8a75-01953979339f",
+      "title": "What Documents Can Be Accepted",
+      "rawTitle": "What Documents Can Be Accepted (1)",
+      "folder": "NW",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d5-8fe3-df3d41ef071c",
+      "title": "What is Decaf?",
+      "rawTitle": "What is Decaf? (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "manual",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8055-bdf7-c09a4319800e",
+      "title": "“Glintwine” Mulled Wine",
+      "rawTitle": "“Glintwine” Mulled Wine (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8000-899b-cd17c6a88bc9",
+      "title": "“Glintwine” Mulled Wine (NW BOH)",
+      "rawTitle": "“Glintwine” Mulled Wine (NW BOH) (1)",
+      "folder": "NW",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80c1-90d7-fbe93f3c1d71",
+      "title": "“Glintwine” Mulled Wine (NW FOH)",
+      "rawTitle": "“Glintwine” Mulled Wine (NW FOH) (1)",
+      "folder": "NW",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d7-8b30-cb65850a088b",
+      "title": "Acceptable Bills",
+      "rawTitle": "Acceptable Bills (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ca-9350-e323ced4429d",
+      "title": "Advanced Wine Knowledge",
+      "rawTitle": "Advanced Wine Knowledge (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b1-a1bb-c3cc1184aac4",
+      "title": "Alarm, Entering & Leaving Restaurant",
+      "rawTitle": "Alarm, Entering & Leaving Restaurant (1)",
+      "folder": "NW",
+      "category": "Opening & Closing",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80bb-aaf0-ee35bfeda35c",
+      "title": "Alarm, Entering & Leaving Restaurant",
+      "rawTitle": "Alarm, Entering & Leaving Restaurant (1)",
+      "folder": "LG",
+      "category": "Opening & Closing",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8093-a2ce-c872acb6039a",
+      "title": "Alarm, Entering & Leaving Restaurant",
+      "rawTitle": "Alarm, Entering & Leaving Restaurant (1)",
+      "folder": "GT & NT",
+      "category": "Opening & Closing",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d6-bf20-e074fbd8aed3",
+      "title": "Allergies",
+      "rawTitle": "Allergies (1)",
+      "folder": "All locations",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80df-b322-fdf0bdcd3112",
+      "title": "Bags, Shopping Torba, and Pastry Boxes",
+      "rawTitle": "Bags, Shopping Torba, and Pastry Boxes (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80f9-a723-cfec9f0c7c29",
+      "title": "Bartender’s first contact",
+      "rawTitle": "Bartender’s first contact (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-809a-abc0-ea8f2fbff026",
+      "title": "BB dates",
+      "rawTitle": "BB dates (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8046-8ea8-dacc1aa842a7",
+      "title": "Beer Keg Replacement",
+      "rawTitle": "Beer Keg Replacement (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b1-b8fc-f1af2e98f70e",
+      "title": "Benefits (Staff Discount & Health Insurance)",
+      "rawTitle": "Benefits (Staff Discount & Health Insurance) (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8031-a5bf-e2cd3e0ad129",
+      "title": "Blue Chairs Cleaning",
+      "rawTitle": "Blue Chairs Cleaning (1)",
+      "folder": "LG",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a7-a499-fe8af2508bea",
+      "title": "Bread Slicer",
+      "rawTitle": "Bread Slicer (1)",
+      "folder": "LG",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8002-b377-c972c2646fa5",
+      "title": "Bread slicer SOP",
+      "rawTitle": "Bread slicer SOP (1)",
+      "folder": "NW",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-805a-b42c-f5e912bc96da",
+      "title": "Cake Cutting & Decoration",
+      "rawTitle": " Cake Cutting & Decoration (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80cc-9bfd-c901495d76e6",
+      "title": "Cash Out & Drawer Report",
+      "rawTitle": "Cash Out & Drawer Report (1)",
+      "folder": "LG",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80cf-b34f-e0869e29671d",
+      "title": "Checkout",
+      "rawTitle": "Checkout (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80fb-8c37-e88a0221e5ee",
+      "title": "Chicken Kyiv Temperature Measure",
+      "rawTitle": "Chicken Kyiv Temperature Measure (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8084-90ec-ce1d16d5cfa0",
+      "title": "Cleaning of the Pastry Fridge",
+      "rawTitle": "Cleaning of the Pastry Fridge (1)",
+      "folder": "NW",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-806e-85d5-fd0eb011eecf",
+      "title": "Code of Conduct and Respectful Workspace Policy",
+      "rawTitle": "Code of Conduct and Respectful Workspace Policy (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "e678a918-576d-839c-a9d1-01c9649600a5",
+      "title": "Coffee liquor",
+      "rawTitle": "Coffee liquor ",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b6-bec0-edef1508c8ec",
+      "title": "Coffee Machine Cleaning",
+      "rawTitle": "Coffee Machine Cleaning (1)",
+      "folder": "LG",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80e2-a7c3-c3dbd7d119c3",
+      "title": "Coffee Machine Daily Cleaning",
+      "rawTitle": "Coffee Machine Daily Cleaning (1)",
+      "folder": "LG",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80f4-9fdf-cbc6a8985638",
+      "title": "Coffee Making",
+      "rawTitle": "Coffee Making (1)",
+      "folder": "NW",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8012-ac45-c8851c446eb8",
+      "title": "Communication",
+      "rawTitle": "Communication (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8017-8775-d5d33740d1ea",
+      "title": "Communication with Customers",
+      "rawTitle": "Communication with Customers (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80c9-97c9-e55c4e7227cb",
+      "title": "Counterfeit (fake) money",
+      "rawTitle": "Counterfeit (fake) money (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80da-9755-e915f4940ca0",
+      "title": "Customers want to switch table",
+      "rawTitle": "Customers want to switch table (1)",
+      "folder": "GT & NT",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-804c-b14a-c9f534def509",
+      "title": "Declined payment",
+      "rawTitle": "Declined payment (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b9-8fd6-ccd79571690f",
+      "title": "Deliverect (Delivery Orders)",
+      "rawTitle": "Deliverect (Delivery Orders) (1)",
+      "folder": "All locations",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a1-91d1-f8564b3cd897",
+      "title": "Delivery & Takeout Orders Assembly",
+      "rawTitle": "Delivery & Takeout Orders Assembly (1)",
+      "folder": "All locations",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8070-a825-ca62eb20276b",
+      "title": "Delivery from VD",
+      "rawTitle": "Delivery from VD (1)",
+      "folder": "GT & NT",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8046-b066-fc97cd588078",
+      "title": "Dishwasher Area Stacking",
+      "rawTitle": "Dishwasher Area Stacking (1)",
+      "folder": "NW",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ad-babf-d3170454b631",
+      "title": "Dishwasher Area Stacking",
+      "rawTitle": "Dishwasher Area Stacking (1)",
+      "folder": "LG",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80af-8cb2-d3213ce86fd6",
+      "title": "Dishwasher Area Stacking",
+      "rawTitle": "Dishwasher Area Stacking (1)",
+      "folder": "GT & NT",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-801d-9194-eda556f523a9",
+      "title": "Dishwasher Machine SOP",
+      "rawTitle": "Dishwasher Machine SOP (1)",
+      "folder": "NW",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80e8-aa8a-cd6a5255692d",
+      "title": "Dogs",
+      "rawTitle": "Dogs (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8049-8f30-dffc0cf2713b",
+      "title": "Feeling Sick",
+      "rawTitle": "Feeling Sick (1)",
+      "folder": "All locations",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-800b-b166-e7d86219a634",
+      "title": "First Aid",
+      "rawTitle": "First Aid (1)",
+      "folder": "All locations",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8079-a047-d54f7ff5eb8d",
+      "title": "First Contact",
+      "rawTitle": "First Contact (1)",
+      "folder": "GT & NT",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8037-af21-f125f437fe4b",
+      "title": "First Contact with Guests",
+      "rawTitle": "First Contact with Guests (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8076-b32e-cbe0e7a518d1",
+      "title": "First responder discount",
+      "rawTitle": "First responder discount (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8088-ac2b-d7a70cd1f262",
+      "title": "Food Safety Rules (BOH)",
+      "rawTitle": "Food Safety Rules (BOH) (1)",
+      "folder": "All locations",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8000-b40b-ce379103516e",
+      "title": "Food Safety Rules (FOH)",
+      "rawTitle": "Food Safety Rules (FOH) (1)",
+      "folder": "All locations",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8078-9b93-df8392e4c0ab",
+      "title": "FP Freezer Defrosting SOP",
+      "rawTitle": "FP Freezer Defrosting SOP (1)",
+      "folder": "VD",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8027-a3de-c08dd3584292",
+      "title": "FP Fridge Water Draining",
+      "rawTitle": "FP Fridge Water Draining (1)",
+      "folder": "LG",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-807d-838a-e25db4acd120",
+      "title": "Front Of The House Handbook",
+      "rawTitle": "Front Of The House Handbook  (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8048-91c2-d23388c01fef",
+      "title": "Garnishes for Takeout & Delivery Dishes",
+      "rawTitle": "Garnishes for Takeout & Delivery Dishes (1)",
+      "folder": "All locations",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-803e-9010-ca0894b22d51",
+      "title": "Gift Cards",
+      "rawTitle": "Gift Cards (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80f0-851b-f1392cce29bb",
+      "title": "Gluten-Free and Vegan Items",
+      "rawTitle": "Gluten-Free and Vegan Items (1)",
+      "folder": "NW & VD",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8070-84df-eafd6222fadb",
+      "title": "Gluten-Free and Vegan Items",
+      "rawTitle": "Gluten-Free and Vegan Items (1)",
+      "folder": "GT & NT",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b8-a3cc-edbace89fa3d",
+      "title": "Guests ask for a Manager",
+      "rawTitle": "Guests ask for a Manager (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a5-843e-ed743bb3491d",
+      "title": "History of Building Cordova & Carrall",
+      "rawTitle": "History of Building Cordova & Carrall (1)",
+      "folder": "GT & NT",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "3aa8a918-576d-8200-8cb4-81331ae7627c",
+      "title": "house-made Pear purée",
+      "rawTitle": "house-made Pear purée",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d8-a8c1-db7eec66fc88",
+      "title": "How EI Insurance works",
+      "rawTitle": "How EI Insurance works (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8078-b857-c1c8b91317f3",
+      "title": "How to carry glasses and cutlery",
+      "rawTitle": "How to carry glasses and cutlery (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8030-8442-daee07e7d2dc",
+      "title": "How to Change the Beer Gas Cylinder",
+      "rawTitle": "How to Change the Beer Gas Cylinder (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8091-80a8-c47294786da4",
+      "title": "How to clean Coffee Machine with detergent",
+      "rawTitle": "How to clean Coffee Machine with detergent (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b9-bc1c-c370fef4a090",
+      "title": "How to Clean Icemaker with cleaner descaler",
+      "rawTitle": "How to Clean Icemaker with cleaner descaler (1)",
+      "folder": "GT",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8097-ba6b-f47c9b826c41",
+      "title": "How to Clock In/Out",
+      "rawTitle": "How to Clock In/Out (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ab-a418-fb787cd1b43d",
+      "title": "How to pack Buckwheat",
+      "rawTitle": "How to pack Buckwheat (1)",
+      "folder": "All locations",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80e8-b6ad-cbe864b703eb",
+      "title": "How to pack T-Shirt",
+      "rawTitle": "How to pack T-Shirt (1)",
+      "folder": "All locations",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "f488a918-576d-826f-8995-8187f050db2f",
+      "title": "How to remove labels from Bottles",
+      "rawTitle": "How to remove labels from Bottles",
+      "folder": "GT & NT BAR Position only",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80bf-86ba-cd4d82a039ba",
+      "title": "How to replace a Printer Paper",
+      "rawTitle": "How to replace a Printer Paper (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-806f-9bc4-d0a2899eb941",
+      "title": "How to uncork sparkling wine",
+      "rawTitle": "How to uncork sparkling wine (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d7-b2e2-e01a4a3dd3e0",
+      "title": "How to use Dispenser gun",
+      "rawTitle": "How to use Dispenser gun (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8018-a22a-dbbb18c98f3d",
+      "title": "How to use Vacuum Sealer",
+      "rawTitle": "How to use Vacuum Sealer (1)",
+      "folder": "VD & GT",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-800e-8137-d0e0e6ceca3d",
+      "title": "Ice Machine Cleaning",
+      "rawTitle": "Ice Machine Cleaning (1)",
+      "folder": "NW",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8031-889e-d5535d08a0c3",
+      "title": "Ice Machine Cleaning",
+      "rawTitle": "Ice Machine Cleaning (1)",
+      "folder": "LG",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80eb-a743-d5a515173ae0",
+      "title": "In case of fire",
+      "rawTitle": "In case of fire (1)",
+      "folder": "LG",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ef-ab14-ca323303a8d7",
+      "title": "In case of fire",
+      "rawTitle": "In case of fire (1)",
+      "folder": "GT & NT",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8073-ac61-e33f86f97eff",
+      "title": "Interviews / Resume drop-ins",
+      "rawTitle": "Interviews / Resume drop-ins (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80bf-be1d-cb548c9ecbaa",
+      "title": "Invoices flow",
+      "rawTitle": "Invoices flow (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8068-bdb0-c0d1080f7559",
+      "title": "Invoices flow",
+      "rawTitle": "Invoices flow (1)",
+      "folder": "LG",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "83c8a918-576d-83c4-881a-810e7975ad5f",
+      "title": "Kaffir lime leaf syrup",
+      "rawTitle": "Kaffir lime leaf syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8073-b648-f08a72854178",
+      "title": "Keep Bar Clean and Organized",
+      "rawTitle": "Keep Bar Clean and Organized (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "4748a918-576d-83e4-9b7b-81b0c527f970",
+      "title": "Khrenovukha (Horseradish Vodka)",
+      "rawTitle": "Khrenovukha (Horseradish Vodka)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8004-aedc-f646088d2153",
+      "title": "Kozak History",
+      "rawTitle": "Kozak History (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8031-9eed-c7cc6b251c30",
+      "title": "Kozak Values Manifesto",
+      "rawTitle": "Kozak Values Manifesto (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8052-b926-e6c9c23bbaf4",
+      "title": "Last call",
+      "rawTitle": "Last call (1)",
+      "folder": "NW & VD",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-807e-a020-dd2a812f9e9e",
+      "title": "Last call",
+      "rawTitle": "Last call (1)",
+      "folder": "GT & NT",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "e928a918-576d-8284-a734-01849a7c98b8",
+      "title": "lavender syrup",
+      "rawTitle": "lavender syrup ",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8097-af57-d04735898ead",
+      "title": "Learn the menu when it’s updating",
+      "rawTitle": "Learn the menu when it’s updating (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "2a58a918-576d-8383-9379-01c978f8d112",
+      "title": "Lemongrass syrup",
+      "rawTitle": "Lemongrass syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80fa-bb32-cc92f8e3fc6f",
+      "title": "Lost & Found",
+      "rawTitle": "Lost & Found (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80c3-a64d-c4f25720c626",
+      "title": "Loyalty Program",
+      "rawTitle": "Loyalty Program (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80f8-8424-d42790a952e7",
+      "title": "Mail & Invoice Flow",
+      "rawTitle": "Mail & Invoice Flow (1)",
+      "folder": "NW",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ef-86ca-cb9b7501d78c",
+      "title": "Margin Edge Inventory",
+      "rawTitle": "Margin Edge Inventory (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8026-ae1e-d429e4411c04",
+      "title": "Milk For Latte and Cappuccino",
+      "rawTitle": "Milk For Latte and Cappuccino (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8004-af9d-cdbd5948788a",
+      "title": "Milk Steamer Cleaning",
+      "rawTitle": "Milk Steamer Cleaning (1)",
+      "folder": "NW & VD",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8024-881a-d794cf676ddd",
+      "title": "Morning coffee test",
+      "rawTitle": "Morning coffee test (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Opening & Closing",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-809e-93d1-edfead03d916",
+      "title": "Morning Delivery at NW",
+      "rawTitle": "Morning Delivery at NW (1)",
+      "folder": "NW",
+      "category": "Opening & Closing",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d8-a191-cc171fff6d59",
+      "title": "Mouse Trap SOP",
+      "rawTitle": "Mouse Trap SOP (1)",
+      "folder": "NW & VD",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8055-9a30-e09b098e79e8",
+      "title": "Nalyvka – Berry Infused Vodka",
+      "rawTitle": "Nalyvka – Berry Infused Vodka (1)",
+      "folder": "GT, NT,LG,NW",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80e9-8536-c6350f3a3505",
+      "title": "Off-the-Menu Items & Custom Food",
+      "rawTitle": "Off-the-Menu Items & Custom Food (1)",
+      "folder": "GT & NT",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-802c-a5cf-d7a53844750c",
+      "title": "Open Hand Service",
+      "rawTitle": "Open Hand Service (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "34d8a918-576d-834e-9947-81dd96dad407",
+      "title": "Orange syrup",
+      "rawTitle": "Orange syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "0178a918-576d-8371-8778-81a36ee7d57b",
+      "title": "passion fruit syrup",
+      "rawTitle": "passion fruit syrup ",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80cd-a468-e7e9033a1707",
+      "title": "Performance and Yellow Cards",
+      "rawTitle": "Performance and Yellow Cards (1)",
+      "folder": "All locations",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8029-abaf-f77008923ec6",
+      "title": "Phone etiquette",
+      "rawTitle": "Phone etiquette (1)",
+      "folder": "All locations",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-800b-8096-e864c4a2db66",
+      "title": "Potato Peeler SOP",
+      "rawTitle": "Potato Peeler SOP (1)",
+      "folder": "VD",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80e5-a86c-c7ec792c1011",
+      "title": "Pouring liquor depends on weight",
+      "rawTitle": "Pouring liquor depends on weight (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-809b-8687-e05783c22ee5",
+      "title": "Preorders",
+      "rawTitle": "Preorders (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8028-bcdb-e71d999f31d3",
+      "title": "Problems with Guests and Emergency Situations",
+      "rawTitle": "Problems with Guests and Emergency Situations (1)",
+      "folder": "All locations",
+      "category": "Health, Safety & Emergency",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ea-a21f-c96db58bc8ab",
+      "title": "Promotions & Discounts",
+      "rawTitle": "Promotions & Discounts (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8023-9665-f3e036879713",
+      "title": "Proper Cleaning of Metal Straws",
+      "rawTitle": "Proper Cleaning of Metal Straws (1)",
+      "folder": "GT & NT",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8015-bd38-c3702ced61ba",
+      "title": "Push Operation Self-Onboarding",
+      "rawTitle": "Push Operation Self-Onboarding (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-806e-8467-f38abab76c4c",
+      "title": "Push Operations for Employees",
+      "rawTitle": "Push Operations for Employees (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "aad8a918-576d-82b2-9f2d-01c2e88f2db7",
+      "title": "Raspberry syrup",
+      "rawTitle": "Raspberry syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80c1-ab67-f70019b03d16",
+      "title": "Receipt reprinting",
+      "rawTitle": "Receipt reprinting (1)",
+      "folder": "LG",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a0-9b64-d9c930e8c4a8",
+      "title": "Receipt reprinting",
+      "rawTitle": "Receipt reprinting (1)",
+      "folder": "GT & NT",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8004-8584-e8eb88fb7cc6",
+      "title": "Receiving Delivery from Suppliers",
+      "rawTitle": "Receiving Delivery from Suppliers",
+      "folder": "All locations",
+      "category": "Delivery & Takeout",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ef-ad46-dcc4bc570777",
+      "title": "Receiving order",
+      "rawTitle": "Receiving order (1)",
+      "folder": "GT & NT",
+      "category": "Employment & Workplace Basics",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8009-9aae-ef33bb1ce5e3",
+      "title": "Refunds",
+      "rawTitle": "Refunds (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80cf-91bd-ce4c751c926a",
+      "title": "Refunds",
+      "rawTitle": "Refunds (1)",
+      "folder": "NW & VD",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "5518a918-576d-82ca-af74-015f8cbfa31c",
+      "title": "Rosemary syrup",
+      "rawTitle": "Rosemary syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80e2-803a-fb67e8a4fc2b",
+      "title": "Salary, Tips and Taxes",
+      "rawTitle": "Salary, Tips and Taxes (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a0-af15-e3bef9ad66f5",
+      "title": "Sandwich Boards",
+      "rawTitle": "Sandwich Boards (1)",
+      "folder": "GT & NT",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80ea-98af-ef197f579720",
+      "title": "Sandwich Boards and Outside Menu",
+      "rawTitle": "Sandwich Boards and Outside Menu (1)",
+      "folder": "NW",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80c2-a605-ede5e7a27607",
+      "title": "Sanitizer & Glasswasher Test",
+      "rawTitle": "Sanitizer & Glasswasher Test (1)",
+      "folder": "GT & NT",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8067-905d-ef5528c2b571",
+      "title": "Sanitizer Test",
+      "rawTitle": "Sanitizer Test (1)",
+      "folder": "LG, NT, VD, NW",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-808f-8330-e13d78f0ba6e",
+      "title": "Sanitizers & Chemicals",
+      "rawTitle": "Sanitizers & Chemicals (1)",
+      "folder": "NW",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8062-8c2d-f6104b57e46d",
+      "title": "Sanitizers & Chemicals",
+      "rawTitle": "Sanitizers & Chemicals (1)",
+      "folder": "LG",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8056-aeba-e7b3f70c5f68",
+      "title": "Sanitizers & Chemicals",
+      "rawTitle": "Sanitizers & Chemicals (1)",
+      "folder": "GT & NT",
+      "category": "Cleaning & Sanitation",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8072-8875-eb71476875bc",
+      "title": "Sealing Machine",
+      "rawTitle": "Sealing Machine (1)",
+      "folder": "NW",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a6-b309-dc775b376a8d",
+      "title": "Serving Borsch",
+      "rawTitle": "Serving Borsch (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8077-92b9-fe624e2d1680",
+      "title": "Serving Liquor",
+      "rawTitle": "Serving Liquor (1)",
+      "folder": "All locations",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8077-a590-f30c7f404993",
+      "title": "Serving Liquor NW",
+      "rawTitle": "Serving Liquor NW (1)",
+      "folder": "NW",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-802c-ab0a-eb933dc2a9cd",
+      "title": "Signature on receipts",
+      "rawTitle": "Signature on receipts (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "63d8a918-576d-8291-bda8-01da03dcd5ee",
+      "title": "simple syrup",
+      "rawTitle": "simple syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-802a-9df4-e968d675e288",
+      "title": "Square SOP",
+      "rawTitle": "Square SOP (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-805e-82e6-dbb349379bd8",
+      "title": "Standard Weight of Bakery Items",
+      "rawTitle": "Standard Weight of Bakery Items (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "2168a918-576d-8254-9f3d-813eb1311e34",
+      "title": "Strawberry syrup",
+      "rawTitle": "Strawberry syrup",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8071-83bb-c6b80302fc92",
+      "title": "Super Lemonades Assembly (GT & NT)",
+      "rawTitle": "Super Lemonades Assembly (GT & NT) (1)",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8082-bebc-f6bd5f5d23c4",
+      "title": "Super Lemonades Assembly (LG, VD & NW)",
+      "rawTitle": "Super Lemonades Assembly (LG, VD & NW) (1)",
+      "folder": "NW, VD, LG",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8046-8176-caa82a267270",
+      "title": "TakeOut Liquor",
+      "rawTitle": "TakeOut Liquor (1)",
+      "folder": "GT & NT",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8056-abd3-ec9cf9e4d3b3",
+      "title": "Taking Payment",
+      "rawTitle": "Taking Payment (1)",
+      "folder": "GT & NT",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8084-8437-f6f2e34e5168",
+      "title": "Taxi for customers",
+      "rawTitle": "Taxi for customers (1)",
+      "folder": "GT & NT",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "6758a918-576d-838a-b582-019512a644ba",
+      "title": "Terragon liquor",
+      "rawTitle": "Terragon liquor ",
+      "folder": "GT & NT BAR Position only",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-803d-b2d7-caab22598f12",
+      "title": "Timer Setup",
+      "rawTitle": "Timer Setup (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8011-9f28-cd6146036bfe",
+      "title": "Tock Reservations",
+      "rawTitle": "Tock Reservations (1)",
+      "folder": "LG",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8035-a76c-e9748aac237c",
+      "title": "Unique Selling Proposition (USP)",
+      "rawTitle": "Unique Selling Proposition (USP) (1)",
+      "folder": "All locations",
+      "category": "Payments & Cash Handling",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-801e-8f86-d420a6736fdf",
+      "title": "Vancouver Foodie Tours",
+      "rawTitle": "Vancouver Foodie Tours (1)",
+      "folder": "GT & NT",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80de-bf17-f6318b0b5f37",
+      "title": "Washroom for customers",
+      "rawTitle": "Washroom for customers (1)",
+      "folder": "NW",
+      "category": "Guest Experience & Service Standards",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-806a-b120-f3ae9cf11dcd",
+      "title": "Waste Control",
+      "rawTitle": "Waste Control (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80d9-afaf-ecebae2a2b69",
+      "title": "WhatsApp and Communication",
+      "rawTitle": "WhatsApp and Communication (1)",
+      "folder": "All locations",
+      "category": "Operations & Equipment",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-8077-a6b1-fd811efdd212",
+      "title": "Whole Cakes",
+      "rawTitle": "Whole Cakes (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-802e-901b-dd05946fbff1",
+      "title": "Why our Sourdough is cool",
+      "rawTitle": "Why our Sourdough is cool (1)",
+      "folder": "All locations",
+      "category": "Product & Menu Knowledge",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80a8-a87d-c91f1f155fd9",
+      "title": "Wine Knowledge",
+      "rawTitle": "Wine Knowledge (1)",
+      "folder": "LG",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    },
+    {
+      "id": "38c8a918-576d-80b7-ae6a-e50b4c287e20",
+      "title": "Wine Service",
+      "rawTitle": "Wine Service (1)",
+      "folder": "GT, LG, NT",
+      "category": "Beverage & Liquor Service",
+      "subcategory": null,
+      "confidence": "auto",
+      "skip": false
+    }
+  ]
+}

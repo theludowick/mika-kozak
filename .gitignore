@@ -33,3 +33,9 @@ web-build/
 *.key
 *.mobileprovision
 *.orig.*
+
+# Local Netlify folder
+.netlify
+
+# Supabase CLI local cache
+supabase/.temp/

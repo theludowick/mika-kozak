@@ -7,5 +7,5 @@ export default function Index() {
 
   if (isLoading) return <LoadingState message="Restoring session…" />;
   if (!session) return <Redirect href="/(auth)/login" />;
-  return <Redirect href="/(tabs)/quiz" />;
+  return <Redirect href="/(tabs)/home" />;
 }

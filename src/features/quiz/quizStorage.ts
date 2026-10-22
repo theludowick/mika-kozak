@@ -15,7 +15,13 @@ export async function loadSession(): Promise<QuizSession | null> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as QuizSession;
+    const parsed = JSON.parse(raw) as QuizSession;
+    // Sessions saved by older builds may predate fields added since — backfill
+    // so callers never have to guard against a missing/mismatched array.
+    if (!Array.isArray(parsed.responseTimesMs) || parsed.responseTimesMs.length !== parsed.questions.length) {
+      parsed.responseTimesMs = parsed.questions.map(() => null);
+    }
+    return parsed;
   } catch (e) {
     if (__DEV__) console.warn('[quizStorage] load failed', e);
     return null;

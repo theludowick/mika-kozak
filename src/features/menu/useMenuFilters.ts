@@ -31,9 +31,7 @@ export function useMenuFilters(
 
   const subCategories = useMemo(() => {
     if (!items) return [];
-    const source = filters.category
-      ? items.filter((i) => i.category === filters.category)
-      : items;
+    const source = filters.category ? items.filter((i) => i.category === filters.category) : items;
     return [...new Set(source.map((i) => i.subCategory).filter(Boolean))].sort();
   }, [items, filters.category]);
 
@@ -53,7 +51,8 @@ export function useMenuFilters(
         (item) =>
           item.name.toLowerCase().includes(q) ||
           item.category.toLowerCase().includes(q) ||
-          item.subCategory.toLowerCase().includes(q),
+          item.subCategory.toLowerCase().includes(q) ||
+          item.ingredientsText.toLowerCase().includes(q),
       );
     }
 
@@ -71,8 +70,9 @@ export function useMenuFilters(
     return result;
   }, [items, location, filters, categoryOrder]);
 
-  const setSearch      = (search: string)      => setFilters((f) => ({ ...f, search }));
-  const setCategory    = (category: string)    => setFilters((f) => ({ ...f, category, subCategory: '' }));
+  const setSearch = (search: string) => setFilters((f) => ({ ...f, search }));
+  const setCategory = (category: string) =>
+    setFilters((f) => ({ ...f, category, subCategory: '' }));
   const setSubCategory = (subCategory: string) => setFilters((f) => ({ ...f, subCategory }));
 
   return { filters, filtered, categories, subCategories, setSearch, setCategory, setSubCategory };

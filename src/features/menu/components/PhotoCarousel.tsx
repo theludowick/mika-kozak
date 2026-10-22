@@ -1,8 +1,15 @@
 import React, { useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, Dimensions,
-  NativeScrollEvent, NativeSyntheticEvent, ActivityIndicator,
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  Dimensions,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ActivityIndicator,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import { ImageWithFallback } from '../../../components/ui/ImageWithFallback';
 import { resizeImageUrl } from '../../../utils/imageUtils';
 import type { MenuItemPhoto, LocationCode } from '../../../types/menu';
@@ -44,9 +51,8 @@ export function PhotoCarousel({
   const pageRef = useRef(0);
 
   // Edit mode shows all photos; view mode filters to the active location
-  const visiblePhotos = (isEditMode || forceShowAll)
-    ? photos
-    : photos.filter((p) => p.locations.includes(location));
+  const visiblePhotos =
+    isEditMode || forceShowAll ? photos : photos.filter((p) => p.locations.includes(location));
 
   const isFallback = visiblePhotos.length === 0;
 
@@ -96,6 +102,9 @@ export function PhotoCarousel({
                 uri={resizeImageUrl(slide.imageUrl, 'w800') ?? slide.imageUrl}
                 aspectRatio={4 / 3}
                 contentFit="cover"
+                photoWidth={slide.photo?.width}
+                photoHeight={slide.photo?.height}
+                accessibilityLabel={slide.note ? `Photo: ${slide.note}` : 'Menu item photo'}
               />
             ) : (
               <View style={styles.placeholder} />
@@ -103,22 +112,24 @@ export function PhotoCarousel({
 
             {isEditMode && !slide.isFallback && slide.photo && (
               <View style={styles.editOverlay}>
-                <TouchableOpacity
+                <Touchable
                   style={styles.editBtn}
                   onPress={() => onEditPhoto?.(slide.photo!)}
                   disabled={deletingPhotoId === slide.photo.id}
                 >
                   <Text style={styles.editBtnText}>Edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Touchable>
+                <Touchable
                   style={[styles.editBtn, styles.editBtnDanger]}
                   onPress={() => onDeletePhoto?.(slide.photo!)}
                   disabled={deletingPhotoId === slide.photo.id}
                 >
-                  {deletingPhotoId === slide.photo.id
-                    ? <ActivityIndicator size="small" color="#fff" />
-                    : <Text style={styles.editBtnText}>Delete</Text>}
-                </TouchableOpacity>
+                  {deletingPhotoId === slide.photo.id ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.editBtnText}>Delete</Text>
+                  )}
+                </Touchable>
               </View>
             )}
           </View>
@@ -155,27 +166,45 @@ const styles = StyleSheet.create({
   placeholder: { flex: 1, backgroundColor: C.surfaceHigh, aspectRatio: 4 / 3 },
 
   editOverlay: {
-    position: 'absolute', bottom: 10, right: 10,
-    flexDirection: 'row', gap: 8,
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    flexDirection: 'row',
+    gap: 8,
   },
   editBtn: {
-    paddingHorizontal: 12, paddingVertical: 6,
-    borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   editBtnDanger: { backgroundColor: 'rgba(255,92,92,0.8)' },
   editBtnText: { color: '#fff', fontSize: 12, fontFamily: FONT.semiBold },
 
   fallbackWarning: {
-    marginTop: 8, paddingHorizontal: 12, paddingVertical: 6,
-    borderRadius: 8, backgroundColor: C.goldMuted, borderWidth: 1, borderColor: C.gold,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: C.goldMuted,
+    borderWidth: 1,
+    borderColor: C.gold,
   },
   fallbackWarningText: {
-    fontSize: 12, color: C.gold, fontFamily: FONT.medium, textAlign: 'center',
+    fontSize: 12,
+    color: C.gold,
+    fontFamily: FONT.medium,
+    textAlign: 'center',
   },
 
   note: {
-    fontSize: 12, color: C.textSub, fontFamily: FONT.regular,
-    fontStyle: 'italic', marginTop: 8, textAlign: 'center', paddingHorizontal: 16,
+    fontSize: 12,
+    color: C.textSub,
+    fontFamily: FONT.regular,
+    fontStyle: 'italic',
+    marginTop: 8,
+    textAlign: 'center',
+    paddingHorizontal: 16,
   },
 
   dots: { flexDirection: 'row', gap: 6, marginTop: 10, justifyContent: 'center' },

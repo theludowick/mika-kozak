@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  Modal, Alert, StyleSheet, ActivityIndicator, Platform,
+  View, Text, TextInput, ScrollView,
+  Modal, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import { Touchable } from '../../components/ui/Touchable';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/AuthContext';
-import { useMenuItems } from '../../services/menuService';
-import { useCategories } from '../../services/categoryService';
-import { CategoryEditModal } from '../menu/components/CategoryEditModal';
-import { PositionSettingsModal } from './PositionSettingsModal';
+import { PositionManagementModal } from './PositionManagementModal';
 import { ReportedIssuesModal } from './ReportedIssuesModal';
 import { useUnresolvedIssueCount } from '../../services/reportedIssuesService';
+import { showAppAlert } from '../../components/ui/AppAlert';
 import { C, FONT } from '../../constants/theme';
 
 interface ProfileScreenProps {
@@ -36,7 +35,7 @@ function SectionHeader({ label }: { label: string }) {
 
 function SettingsRow({ label, onPress, danger = false, badge }: { label: string; onPress: () => void; danger?: boolean; badge?: number }) {
   return (
-    <TouchableOpacity style={styles.settingsRow} onPress={onPress}>
+    <Touchable feedback="tint" style={styles.settingsRow} onPress={onPress}>
       <View style={styles.settingsRowLeft}>
         {badge != null && badge > 0 && (
           <View style={styles.badge}>
@@ -46,7 +45,7 @@ function SettingsRow({ label, onPress, danger = false, badge }: { label: string;
         <Text style={[styles.settingsRowText, danger && styles.settingsRowDanger]}>{label}</Text>
       </View>
       <Text style={styles.settingsRowChevron}>›</Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
@@ -67,12 +66,8 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
   const [confirmPwd, setConfirmPwd]         = useState('');
   const [savingPwd, setSavingPwd]           = useState(false);
 
-  const [showCategories, setShowCategories]             = useState(false);
   const [showPositionSettings, setShowPositionSettings] = useState(false);
   const [showReportedIssues, setShowReportedIssues]     = useState(false);
-
-  const { data: items = [], isLoading: itemsLoading, isError: itemsError } = useMenuItems();
-  const { data: categories = [], isLoading: catsLoading, isError: catsError } = useCategories();
 
   useEffect(() => {
     if (visible) {
@@ -88,7 +83,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
   // ── Save name ──────────────────────────────────────────────────────────────
   const handleSaveName = async () => {
     const name = nameDraft.trim();
-    if (!name) { Alert.alert('Required', 'Name cannot be empty.'); return; }
+    if (!name) { showAppAlert('Required', 'Name cannot be empty.'); return; }
     setSavingName(true);
     try {
       const { error } = await supabase
@@ -99,7 +94,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
       await refreshProfile();
       setEditingName(false);
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setSavingName(false);
     }
@@ -107,9 +102,9 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
 
   // ── Change password ────────────────────────────────────────────────────────
   const handleChangePassword = async () => {
-    if (!newPwd) { Alert.alert('Required', 'Enter a new password.'); return; }
-    if (newPwd !== confirmPwd) { Alert.alert('Mismatch', 'Passwords do not match.'); return; }
-    if (newPwd.length < 6) { Alert.alert('Too short', 'Password must be at least 6 characters.'); return; }
+    if (!newPwd) { showAppAlert('Required', 'Enter a new password.'); return; }
+    if (newPwd !== confirmPwd) { showAppAlert('Mismatch', 'Passwords do not match.'); return; }
+    if (newPwd.length < 6) { showAppAlert('Too short', 'Password must be at least 6 characters.'); return; }
     setSavingPwd(true);
     try {
       // Verify current password first
@@ -120,13 +115,13 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
       if (signInErr) throw new Error('Current password is incorrect.');
       const { error } = await supabase.auth.updateUser({ password: newPwd });
       if (error) throw new Error(error.message);
-      Alert.alert('Done', 'Password updated successfully.');
+      showAppAlert('Done', 'Password updated successfully.');
       setShowPassword(false);
       setCurrentPwd('');
       setNewPwd('');
       setConfirmPwd('');
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setSavingPwd(false);
     }
@@ -135,22 +130,13 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
   // ── Sign out ───────────────────────────────────────────────────────────────
   const handleSignOut = () => {
     const doSignOut = () => { onClose(); void signOut(); };
-    if (Platform.OS === 'web') {
-      if ((window as Window & typeof globalThis).confirm('Sign out?')) doSignOut();
-    } else {
-      Alert.alert('Sign Out', 'Are you sure?', [
-        { text: 'Sign Out', style: 'destructive', onPress: doSignOut },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-    }
+    showAppAlert('Sign Out', 'Are you sure?', [
+      { text: 'Sign Out', style: 'destructive', onPress: doSignOut },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   // ── Navigate to item (closes profile first) ────────────────────────────────
-  const handleEditItem = (itemId: string) => {
-    onClose();
-    router.push(`/menu/${itemId}`);
-  };
-
   const handleGoToItem = (itemId: string) => {
     setShowReportedIssues(false);
     onClose();
@@ -165,9 +151,9 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Profile</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>✕</Text>
-            </TouchableOpacity>
+            </Touchable>
           </View>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -178,9 +164,9 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
               {!editingName ? (
                 <View style={styles.nameRow}>
                   <Text style={styles.displayName}>{fullName ?? 'No name set'}</Text>
-                  <TouchableOpacity onPress={() => { setNameDraft(fullName ?? ''); setEditingName(true); }} style={styles.editNameBtn}>
+                  <Touchable feedback="tint" onPress={() => { setNameDraft(fullName ?? ''); setEditingName(true); }} style={styles.editNameBtn}>
                     <Text style={styles.editNameBtnText}>Edit</Text>
-                  </TouchableOpacity>
+                  </Touchable>
                 </View>
               ) : (
                 <View style={styles.nameEditRow}>
@@ -194,7 +180,8 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
                     placeholder="Full name"
                     placeholderTextColor={C.textMuted}
                   />
-                  <TouchableOpacity
+                  <Touchable
+                    feedback="tint"
                     style={[styles.saveNameBtn, savingName && styles.btnDisabled]}
                     onPress={() => void handleSaveName()}
                     disabled={savingName}
@@ -202,10 +189,10 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
                     {savingName
                       ? <ActivityIndicator color="#fff" size="small" />
                       : <Text style={styles.saveNameBtnText}>Save</Text>}
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.cancelNameBtn} onPress={() => setEditingName(false)}>
+                  </Touchable>
+                  <Touchable feedback="tint" style={styles.cancelNameBtn} onPress={() => setEditingName(false)}>
                     <Text style={styles.cancelNameBtnText}>Cancel</Text>
-                  </TouchableOpacity>
+                  </Touchable>
                 </View>
               )}
               <Text style={styles.email}>{user?.email}</Text>
@@ -243,7 +230,8 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
                   placeholderTextColor={C.textMuted}
                   secureTextEntry
                 />
-                <TouchableOpacity
+                <Touchable
+                  feedback="tint"
                   style={[styles.pwdSaveBtn, savingPwd && styles.btnDisabled]}
                   onPress={() => void handleChangePassword()}
                   disabled={savingPwd}
@@ -251,27 +239,28 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
                   {savingPwd
                     ? <ActivityIndicator color="#fff" size="small" />
                     : <Text style={styles.pwdSaveBtnText}>Update Password</Text>}
-                </TouchableOpacity>
+                </Touchable>
               </View>
             )}
 
             {/* Admin */}
             {isAdmin && (
               <>
-                <SectionHeader label="LEARNING MENU SETTINGS" />
+                <SectionHeader label="POSITIONS" />
                 <View style={styles.card}>
-                  <SettingsRow label="Items & Categories Settings" onPress={() => setShowCategories(true)} />
-                </View>
-
-                <SectionHeader label="QUIZ SETTINGS" />
-                <View style={styles.card}>
-                  <SettingsRow label="Position Settings" onPress={() => setShowPositionSettings(true)} />
+                  <SettingsRow label="Manage Positions" onPress={() => setShowPositionSettings(true)} />
                 </View>
 
                 <SectionHeader label="REPORTS" />
                 <View style={styles.card}>
                   <SettingsRow label="Reported Issues" onPress={() => setShowReportedIssues(true)} badge={unresolvedCount} />
                 </View>
+
+                <Text style={styles.adminNote}>
+                  Item, category, and SOP management now live on the Menu and SOP list screens —
+                  tap the ⋯ menu next to the search bar. Quiz stats, achievements, and quiz management
+                  now live on the Quiz tab. Only admins can see admin tools.
+                </Text>
               </>
             )}
 
@@ -287,16 +276,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
       </Modal>
 
       {/* Admin sub-modals rendered outside the main modal to avoid nesting issues */}
-      <CategoryEditModal
-        visible={showCategories}
-        categories={categories}
-        items={items}
-        isLoading={catsLoading}
-        isError={catsError}
-        onClose={() => setShowCategories(false)}
-        onEditItem={handleEditItem}
-      />
-      <PositionSettingsModal
+      <PositionManagementModal
         visible={showPositionSettings}
         onClose={() => setShowPositionSettings(false)}
       />
@@ -351,6 +331,11 @@ const styles = StyleSheet.create({
     fontSize: 10, letterSpacing: 2, textTransform: 'uppercase',
     color: C.textMuted, fontFamily: FONT.semiBold,
     marginTop: 24, marginBottom: 8,
+  },
+
+  adminNote: {
+    fontSize: 12, fontFamily: FONT.regular, color: C.textMuted,
+    lineHeight: 17, marginTop: 16, fontStyle: 'italic',
   },
 
   card: {

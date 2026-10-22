@@ -10,6 +10,7 @@ export interface Profile {
   updated_at: string;
 }
 
+// Kept for quiz CSV position mapping (position codes used in question bank)
 export const POSITIONS = [
   { code: 'server', name: 'Server' },
   { code: 'bar', name: 'Bar' },
@@ -24,3 +25,18 @@ export const POSITIONS = [
 ] as const;
 
 export type PositionCode = (typeof POSITIONS)[number]['code'];
+
+// DB-managed positions: each location owns its own independent set
+export interface DbPosition {
+  location: LocationCode;
+  code: string;
+  name: string;
+  sortOrder: number;
+}
+
+// Per-user location+position assignment
+export interface UserLocationAssignment {
+  userId: string;
+  location: LocationCode;
+  position: string;
+}

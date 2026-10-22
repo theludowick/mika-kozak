@@ -1,38 +1,39 @@
 import React from 'react';
 import {
-  TouchableOpacity,
   Text,
   ActivityIndicator,
   StyleSheet,
-  type TouchableOpacityProps,
+  type PressableProps,
 } from 'react-native';
+import { Touchable, type FeedbackMode } from './Touchable';
 import { C, FONT } from '../../constants/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-interface ButtonProps extends TouchableOpacityProps {
+interface ButtonProps extends PressableProps {
   label: string;
   variant?: Variant;
   loading?: boolean;
+  feedback?: FeedbackMode;
 }
 
 export function Button({ label, variant = 'primary', loading, disabled, style, ...rest }: ButtonProps) {
   const isDisabled = disabled || loading;
 
   return (
-    <TouchableOpacity
+    <Touchable
       accessibilityRole="button"
       accessibilityLabel={label}
       {...rest}
       disabled={isDisabled}
-      style={[styles.base, styles[variant], isDisabled && styles.disabled, style]}
+      style={[styles.base, styles[variant], isDisabled && styles.disabled, style as object]}
     >
       {loading ? (
         <ActivityIndicator size="small" color={variant === 'primary' ? C.bg : C.text} />
       ) : (
         <Text style={[styles.text, styles[`${variant}Text`]]}>{label}</Text>
       )}
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
@@ -40,7 +41,7 @@ const styles = StyleSheet.create({
   base: {
     paddingVertical: 14,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 50,
@@ -49,9 +50,9 @@ const styles = StyleSheet.create({
     backgroundColor: C.primary,
   },
   secondary: {
-    backgroundColor: C.primaryMuted,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: C.primary,
+    borderColor: C.borderBright,
   },
   ghost: {
     backgroundColor: 'transparent',
@@ -65,12 +66,12 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.35 },
   text: {
-    fontSize: 15,
-    fontFamily: FONT.semiBold,
+    fontSize: 14.5,
+    fontFamily: FONT.bold,
     letterSpacing: 0.2,
   },
-  primaryText:   { color: '#fff' },
-  secondaryText: { color: C.primary },
+  primaryText:   { color: C.bg, fontFamily: FONT.extraBold },
+  secondaryText: { color: C.textSub },
   ghostText:     { color: C.textSub },
   dangerText:    { color: C.error },
 });

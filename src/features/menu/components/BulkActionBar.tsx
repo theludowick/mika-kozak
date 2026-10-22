@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Modal,
-  ScrollView, StyleSheet, Platform, Alert, ActivityIndicator,
+  View, Text, TextInput, Modal,
+  ScrollView, StyleSheet, Platform, ActivityIndicator,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import type { Category, MenuItem } from '../../../types/menu';
+import { showAppAlert } from '../../../components/ui/AppAlert';
 import { C, FONT } from '../../../constants/theme';
 
 interface BulkActionBarProps {
@@ -29,7 +31,7 @@ export function BulkActionBar({
       setMoveCatOpen(false);
       onClear();
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -44,7 +46,7 @@ export function BulkActionBar({
       setDeleteInput('');
       onClear();
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -55,15 +57,15 @@ export function BulkActionBar({
       <View style={styles.bar}>
         <Text style={styles.count}>{selectedCount} selected</Text>
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => setMoveCatOpen(true)}>
+          <Touchable style={styles.actionBtn} onPress={() => setMoveCatOpen(true)}>
             <Text style={styles.actionBtnText}>Move</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionBtn, styles.actionBtnDanger]} onPress={() => { setDeleteInput(''); setDeleteOpen(true); }}>
+          </Touchable>
+          <Touchable style={[styles.actionBtn, styles.actionBtnDanger]} onPress={() => { setDeleteInput(''); setDeleteOpen(true); }}>
             <Text style={styles.actionBtnText}>Delete</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.clearBtn} onPress={onClear}>
+          </Touchable>
+          <Touchable style={styles.clearBtn} onPress={onClear}>
             <Text style={styles.clearBtnText}>✕</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
 
@@ -74,19 +76,20 @@ export function BulkActionBar({
             <Text style={styles.sheetTitle}>Move to category</Text>
             <ScrollView style={{ maxHeight: 300 }}>
               {categories.map((cat) => (
-                <TouchableOpacity
+                <Touchable
                   key={cat.id}
+                  feedback="tint"
                   style={styles.catRow}
                   onPress={() => void handleMoveCategory(cat.name)}
                   disabled={loading}
                 >
                   <Text style={styles.catRowText}>{cat.name}</Text>
-                </TouchableOpacity>
+                </Touchable>
               ))}
             </ScrollView>
-            <TouchableOpacity style={styles.cancelSheetBtn} onPress={() => setMoveCatOpen(false)} disabled={loading}>
+            <Touchable feedback="tint" style={styles.cancelSheetBtn} onPress={() => setMoveCatOpen(false)} disabled={loading}>
               <Text style={styles.cancelSheetText}>Cancel</Text>
-            </TouchableOpacity>
+            </Touchable>
           </View>
         </View>
       </Modal>
@@ -109,7 +112,8 @@ export function BulkActionBar({
               autoCorrect={false}
             />
             <View style={styles.sheetActions}>
-              <TouchableOpacity
+              <Touchable
+                feedback="tint"
                 style={[styles.deleteConfirmBtn, deleteInput !== 'DELETE' && styles.btnDisabled]}
                 onPress={() => void handleDelete()}
                 disabled={deleteInput !== 'DELETE' || loading}
@@ -117,10 +121,10 @@ export function BulkActionBar({
                 {loading
                   ? <ActivityIndicator color="#fff" size="small" />
                   : <Text style={styles.deleteConfirmText}>Move to Trash</Text>}
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.cancelSheetBtn} onPress={() => setDeleteOpen(false)} disabled={loading}>
+              </Touchable>
+              <Touchable feedback="tint" style={styles.cancelSheetBtn} onPress={() => setDeleteOpen(false)} disabled={loading}>
                 <Text style={styles.cancelSheetText}>Cancel</Text>
-              </TouchableOpacity>
+              </Touchable>
             </View>
           </View>
         </View>

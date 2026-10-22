@@ -36,7 +36,7 @@ npx expo start
 | Variable | Description |
 |---|---|
 | `EXPO_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (public) key |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (`sb_publishable_...`) |
 | `EXPO_PUBLIC_QUIZ_CSV_URL` | Published Google Sheet CSV for quiz questions |
 | `EXPO_PUBLIC_MENU_CSV_URL` | Published Google Sheet CSV for menu items |
 

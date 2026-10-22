@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import type { LocationCode } from '../../../types/menu';
 import { ALL_LOCATIONS, LOCATION_NAMES } from '../../../types/menu';
 import { C, FONT } from '../../../constants/theme';
@@ -35,9 +36,9 @@ export function LocationMultiSelect({
       <View style={styles.labelRow}>
         {label ? <Text style={styles.label}>{label}</Text> : <View />}
         {showSelectAll && (
-          <TouchableOpacity onPress={() => onChange(allSelected ? [] : [...ALL_LOCATIONS])}>
+          <Touchable onPress={() => onChange(allSelected ? [] : [...ALL_LOCATIONS])}>
             <Text style={styles.selectAllBtn}>{allSelected ? 'Clear' : 'All'}</Text>
-          </TouchableOpacity>
+          </Touchable>
         )}
       </View>
       <View style={styles.row}>
@@ -45,8 +46,9 @@ export function LocationMultiSelect({
           const active   = selected.includes(loc);
           const disabled = disabledLocations.includes(loc);
           return (
-            <TouchableOpacity
+            <Touchable
               key={loc}
+              feedback="outline"
               style={[styles.chip, active && styles.chipActive, disabled && styles.chipDisabled]}
               onPress={() => toggle(loc)}
               disabled={disabled}
@@ -56,7 +58,7 @@ export function LocationMultiSelect({
               <Text style={[styles.chipName, active && styles.chipNameActive, disabled && styles.chipNameDisabled]}>
                 {LOCATION_NAMES[loc]}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           );
         })}
       </View>

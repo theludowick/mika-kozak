@@ -1,21 +1,25 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import type { QuizResults, QuizSession } from '../../types/quiz';
+import type { GamificationResult } from '../../services/gamificationService';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 
 interface QuizResultsScreenProps {
   session: QuizSession;
   results: QuizResults;
-  onNewRound: () => void;
-  onChangeTopics: () => void;
+  gamificationResult: GamificationResult | null;
+  onBackToHub: () => void;
+  /** Omitted for Quiz of the Day sessions — there's only one per day. */
+  onPracticeAgain?: () => void;
 }
 
 export function QuizResultsScreen({
   session,
   results,
-  onNewRound,
-  onChangeTopics,
+  gamificationResult,
+  onBackToHub,
+  onPracticeAgain,
 }: QuizResultsScreenProps) {
   const { score, correctCount, incorrectCount, skippedCount, totalQuestions, incorrectIndices } =
     results;
@@ -31,9 +35,28 @@ export function QuizResultsScreen({
           {correctCount} correct · {incorrectCount} incorrect · {skippedCount} skipped
         </Text>
 
+        {gamificationResult && (
+          <View style={styles.gamRow}>
+            <Text style={styles.gamPoints}>+{gamificationResult.pointsAwarded} coins</Text>
+            {gamificationResult.currentStreak > 0 && (
+              <Text style={styles.gamStreak}>🔥 {gamificationResult.currentStreak}-day streak</Text>
+            )}
+          </View>
+        )}
+
+        {gamificationResult && gamificationResult.newlyUnlocked.length > 0 && (
+          <View style={styles.unlockRow}>
+            {gamificationResult.newlyUnlocked.map((a) => (
+              <View key={a.code} style={styles.unlockChip}>
+                <Text style={styles.unlockChipText}>{a.icon} {a.name}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         <View style={styles.btnRow}>
-          <Button label="New Round" onPress={onNewRound} />
-          <Button label="Change Topics" onPress={onChangeTopics} variant="ghost" />
+          <Button label="Back to Hub" onPress={onBackToHub} />
+          {onPracticeAgain && <Button label="Practice Again" onPress={onPracticeAgain} variant="ghost" />}
         </View>
       </Card>
 
@@ -44,7 +67,7 @@ export function QuizResultsScreen({
           {incorrectIndices.map((qi) => {
             const q = session.questions[qi];
             const ans = session.answers[qi];
-            if (!q || !ans || ans.status !== 'answered_mc') return null;
+            if (!q || !ans || ans.status !== 'answered_mc' || q.format === 'MP') return null;
 
             const correctOptions =
               q.format !== 'OA'
@@ -89,6 +112,15 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, color: 'rgba(245,234,214,0.45)', marginBottom: 8 },
   score: { fontSize: 52, fontWeight: '700', color: '#c4622d' },
   detail: { fontSize: 13, color: 'rgba(245,234,214,0.45)', marginBottom: 16 },
+  gamRow: { flexDirection: 'row', gap: 14, marginBottom: 12 },
+  gamPoints: { fontSize: 14, fontWeight: '700', color: '#c4622d' },
+  gamStreak: { fontSize: 14, fontWeight: '600', color: '#f5ead6' },
+  unlockRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 12 },
+  unlockChip: {
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+    backgroundColor: 'rgba(196,98,45,0.18)', borderWidth: 1, borderColor: 'rgba(196,98,45,0.4)',
+  },
+  unlockChipText: { fontSize: 12, fontWeight: '600', color: '#f5ead6' },
   btnRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' },
   reviewLabel: {
     fontSize: 10,

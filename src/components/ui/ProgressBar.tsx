@@ -29,15 +29,15 @@ const styles = StyleSheet.create({
   },
   track: {
     flex: 1,
-    height: 5,
-    backgroundColor: C.border,
-    borderRadius: 10,
+    height: 6,
+    backgroundColor: C.track,
+    borderRadius: 3,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
     backgroundColor: C.primary,
-    borderRadius: 10,
+    borderRadius: 3,
   },
   label: {
     fontSize: 11,

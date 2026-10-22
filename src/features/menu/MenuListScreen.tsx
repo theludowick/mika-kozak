@@ -1,8 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import {
-  View, Text, FlatList, StyleSheet, TextInput, TouchableOpacity,
-  ScrollView, RefreshControl, Platform, useWindowDimensions,
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TextInput,
+  ScrollView,
+  RefreshControl,
+  Platform,
 } from 'react-native';
+import { useContentWidth } from '../../components/ui/SideTabBar';
+import { Touchable } from '../../components/ui/Touchable';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -13,12 +21,20 @@ import { useMenuFilters } from './useMenuFilters';
 import { useLocation } from '../../contexts/LocationContext';
 import { useAuth } from '../auth/AuthContext';
 import { QUERY_KEYS } from '../../constants/queryKeys';
-import type { MenuItem } from '../../types/menu';
+import type { MenuItem, MenuItemPhoto } from '../../types/menu';
+import { resizeSupabaseImageUrl } from '../../utils/imageUtils';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { BulkActionBar } from './components/BulkActionBar';
 import { ItemFormModal } from './components/ItemFormModal';
+import { CategoryEditModal } from './components/CategoryEditModal';
+import {
+  MenuTriggerButton,
+  ListActionsMenu,
+  type MenuAnchor,
+  type ActionIconName,
+} from '../../components/ui/ListActionsMenu';
 import { C, FONT } from '../../constants/theme';
 
 type ViewMode = 'grid' | 'list';
@@ -27,10 +43,15 @@ type ViewMode = 'grid' | 'list';
 
 type FlatRow =
   | { _type: 'catHeader'; category: string }
-  | { _type: 'gridRow';   items: MenuItem[]; cols: number }
-  | { _type: 'listItem';  item: MenuItem };
+  | { _type: 'gridRow'; items: MenuItem[]; cols: number }
+  | { _type: 'listItem'; item: MenuItem };
 
-function buildRows(items: MenuItem[], viewMode: ViewMode, cols: number, withHeaders: boolean): FlatRow[] {
+function buildRows(
+  items: MenuItem[],
+  viewMode: ViewMode,
+  cols: number,
+  withHeaders: boolean,
+): FlatRow[] {
   if (viewMode === 'list') {
     const rows: FlatRow[] = [];
     let lastCat = '\0';
@@ -72,39 +93,45 @@ function getGridCols(w: number): number {
   if (Platform.OS !== 'web') return 2;
   if (w >= 1400) return 6;
   if (w >= 1100) return 5;
-  if (w >= 800)  return 4;
-  if (w >= 560)  return 3;
+  if (w >= 800) return 4;
+  if (w >= 560) return 3;
   return 2;
 }
 
 const GRID_PADDING = 12;
-const GRID_GAP     = 8;
+const GRID_GAP = 8;
 
 export function MenuListScreen() {
-  const router        = useRouter();
-  const queryClient   = useQueryClient();
-  const { width: windowWidth } = useWindowDimensions();
-  const { location }  = useLocation();
-  const { isAdmin }   = useAuth();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const windowWidth = useContentWidth();
+  const { location } = useLocation();
+  const { isAdmin } = useAuth();
 
-  const { data: items,      isLoading,  isError,   error,  refetch, isFetching } = useMenuItems();
+  const { data: items, isLoading, isError, error, refetch, isFetching } = useMenuItems(location);
   const { data: categories, isLoading: catLoading, isError: catError } = useCategories();
 
-  const [viewMode,    setViewMode]    = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
+  const [showCategorySettings, setShowCategorySettings] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const isSelecting = selectedIds.size > 0;
 
-  const categoryOrder = useMemo(
-    () => (categories ?? []).map((c) => c.name),
-    [categories],
-  );
+  const categoryOrder = useMemo(() => (categories ?? []).map((c) => c.name), [categories]);
 
-  const { filters, filtered, categories: filterCategories, subCategories, setSearch, setCategory, setSubCategory } =
-    useMenuFilters(items, location, categoryOrder);
+  const {
+    filters,
+    filtered,
+    categories: filterCategories,
+    subCategories,
+    setSearch,
+    setCategory,
+    setSubCategory,
+  } = useMenuFilters(items, location, categoryOrder);
 
-  const gridCols      = getGridCols(windowWidth);
+  const gridCols = getGridCols(windowWidth);
   const gridItemWidth = (windowWidth - GRID_PADDING * 2 - GRID_GAP * (gridCols - 1)) / gridCols;
   const activeFilters = (filters.category ? 1 : 0) + (filters.subCategory ? 1 : 0);
 
@@ -116,7 +143,8 @@ export function MenuListScreen() {
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -133,11 +161,12 @@ export function MenuListScreen() {
   };
 
   if (isLoading) return <LoadingState message="Loading menu…" />;
-  if (isError) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />;
+  if (isError)
+    return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />;
 
   return (
     <View style={styles.container}>
-      {/* Search + filter toggle */}
+      {/* Search + menu */}
       <View style={styles.searchRow}>
         <TextInput
           style={styles.searchInput}
@@ -147,17 +176,7 @@ export function MenuListScreen() {
           onChangeText={setSearch}
           returnKeyType="search"
         />
-        <TouchableOpacity
-          style={[styles.filterBtn, showFilters && styles.filterBtnActive]}
-          onPress={() => setShowFilters((v) => !v)}
-        >
-          <Text style={[styles.filterBtnText, showFilters && styles.filterBtnTextActive]}>FILTER</Text>
-          {activeFilters > 0 && (
-            <View style={styles.filterBadge}>
-              <Text style={styles.filterBadgeText}>{activeFilters}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        <MenuTriggerButton onOpen={setMenuAnchor} style={styles.menuBtn} />
       </View>
 
       {/* Category + sub-category filters */}
@@ -166,11 +185,25 @@ export function MenuListScreen() {
           {filterCategories.length > 0 && (
             <View style={styles.filterSection}>
               <Text style={styles.filterLabel}>Category</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                <Chip label="All" active={!filters.category} onPress={() => setCategory('')} variant="accent" />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipRow}
+              >
+                <Chip
+                  label="All"
+                  active={!filters.category}
+                  onPress={() => setCategory('')}
+                  variant="accent"
+                />
                 {filterCategories.map((cat) => (
-                  <Chip key={cat} label={cat} active={filters.category === cat}
-                    onPress={() => setCategory(filters.category === cat ? '' : cat)} variant="accent" />
+                  <Chip
+                    key={cat}
+                    label={cat}
+                    active={filters.category === cat}
+                    onPress={() => setCategory(filters.category === cat ? '' : cat)}
+                    variant="accent"
+                  />
                 ))}
               </ScrollView>
             </View>
@@ -178,11 +211,25 @@ export function MenuListScreen() {
           {subCategories.length > 1 && (
             <View style={styles.filterSection}>
               <Text style={styles.filterLabel}>Sub-category</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                <Chip label="All" active={!filters.subCategory} onPress={() => setSubCategory('')} variant="accent" />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipRow}
+              >
+                <Chip
+                  label="All"
+                  active={!filters.subCategory}
+                  onPress={() => setSubCategory('')}
+                  variant="accent"
+                />
                 {subCategories.map((sub) => (
-                  <Chip key={sub} label={sub} active={filters.subCategory === sub}
-                    onPress={() => setSubCategory(filters.subCategory === sub ? '' : sub)} variant="accent" />
+                  <Chip
+                    key={sub}
+                    label={sub}
+                    active={filters.subCategory === sub}
+                    onPress={() => setSubCategory(filters.subCategory === sub ? '' : sub)}
+                    variant="accent"
+                  />
                 ))}
               </ScrollView>
             </View>
@@ -190,39 +237,13 @@ export function MenuListScreen() {
         </View>
       )}
 
-      {/* Results bar + view toggle + admin Edit category button */}
-      <View style={styles.resultsBar}>
-        <Text style={styles.resultCount}>
-          {filtered.length} item{filtered.length !== 1 ? 's' : ''}
-        </Text>
-        <View style={styles.viewToggle}>
-          {isAdmin && (
-            <TouchableOpacity style={styles.editCatBtn} onPress={() => setShowAddItem(true)}>
-              <Text style={styles.editCatBtnText}>+ Add Item</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={[styles.viewBtn, viewMode === 'grid' && styles.viewBtnActive]}
-            onPress={() => setViewMode('grid')}
-          >
-            <Text style={[styles.viewBtnIcon, viewMode === 'grid' && styles.viewBtnIconActive]}>⊞</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.viewBtn, viewMode === 'list' && styles.viewBtnActive]}
-            onPress={() => setViewMode('list')}
-          >
-            <Text style={[styles.viewBtnIcon, viewMode === 'list' && styles.viewBtnIconActive]}>☰</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
       {/* Item rows */}
       <FlatList
         key={`${viewMode}-${gridCols}-${showFilters}`}
         data={rows}
         keyExtractor={(row, i) => {
           if (row._type === 'catHeader') return `hdr-${row.category}`;
-          if (row._type === 'gridRow')   return `grow-${i}`;
+          if (row._type === 'gridRow') return `grow-${i}`;
           return `li-${row.item.id}`;
         }}
         renderItem={({ item: row }) => {
@@ -237,10 +258,15 @@ export function MenuListScreen() {
                 isAdmin={isAdmin}
                 selectedIds={selectedIds}
                 onPress={(item) => {
-                  if (isSelecting && isAdmin) { toggleSelect(item.id); return; }
+                  if (isSelecting && isAdmin) {
+                    toggleSelect(item.id);
+                    return;
+                  }
                   router.push(`/menu/${item.id}`);
                 }}
-                onLongPress={(item) => { if (isAdmin) toggleSelect(item.id); }}
+                onLongPress={(item) => {
+                  if (isAdmin) toggleSelect(item.id);
+                }}
               />
             );
           }
@@ -251,10 +277,15 @@ export function MenuListScreen() {
               isAdmin={isAdmin}
               selected={selectedIds.has(row.item.id)}
               onPress={() => {
-                if (isSelecting && isAdmin) { toggleSelect(row.item.id); return; }
+                if (isSelecting && isAdmin) {
+                  toggleSelect(row.item.id);
+                  return;
+                }
                 router.push(`/menu/${row.item.id}`);
               }}
-              onLongPress={() => { if (isAdmin) toggleSelect(row.item.id); }}
+              onLongPress={() => {
+                if (isAdmin) toggleSelect(row.item.id);
+              }}
             />
           );
         }}
@@ -288,30 +319,127 @@ export function MenuListScreen() {
         items={items ?? []}
         onClose={() => setShowAddItem(false)}
       />
+
+      <CategoryEditModal
+        visible={showCategorySettings}
+        categories={categories ?? []}
+        items={items ?? []}
+        isLoading={catLoading}
+        isError={catError}
+        onClose={() => setShowCategorySettings(false)}
+        onEditItem={(itemId) => router.push(`/menu/${itemId}`)}
+      />
+
+      <ListActionsMenu
+        anchor={menuAnchor}
+        onClose={() => setMenuAnchor(null)}
+        items={[
+          ...(isAdmin
+            ? [
+                {
+                  key: 'add',
+                  icon: 'add' as ActionIconName,
+                  label: 'Add',
+                  onPress: () => {
+                    setMenuAnchor(null);
+                    setShowAddItem(true);
+                  },
+                },
+              ]
+            : []),
+          {
+            key: 'filter',
+            icon: 'filter' as ActionIconName,
+            label: showFilters
+              ? 'Hide filters'
+              : activeFilters > 0
+                ? `Filter (${activeFilters})`
+                : 'Filter',
+            active: showFilters,
+            onPress: () => {
+              setMenuAnchor(null);
+              setShowFilters((v) => !v);
+            },
+          },
+          {
+            key: 'view',
+            icon: (viewMode === 'grid' ? 'lineView' : 'gridView') as ActionIconName,
+            label: viewMode === 'grid' ? 'List view' : 'Grid view',
+            onPress: () => {
+              setMenuAnchor(null);
+              setViewMode(viewMode === 'grid' ? 'list' : 'grid');
+            },
+          },
+          ...(isAdmin
+            ? [
+                {
+                  key: 'settings',
+                  icon: 'setting' as ActionIconName,
+                  label: 'Settings',
+                  onPress: () => {
+                    setMenuAnchor(null);
+                    setShowCategorySettings(true);
+                  },
+                },
+              ]
+            : []),
+        ]}
+      />
     </View>
   );
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function locationPhoto(item: MenuItem, location: string): string | null {
-  return item.photos?.find((p) => p.locations.includes(location as import('../../types/menu').LocationCode))?.imageUrl ?? null;
+function locationPhotoRecord(item: MenuItem, location: string): MenuItemPhoto | null {
+  return (
+    item.photos?.find((p) =>
+      p.locations.includes(location as import('../../types/menu').LocationCode),
+    ) ?? null
+  );
 }
+
+function locationPhoto(item: MenuItem, location: string, width: number): string | null {
+  // Grid/list thumbnails don't need the full ~800px upload — request a
+  // resized render so cards on a location with many items don't each pull
+  // the full-size asset just to show a 50-200px thumbnail.
+  const photo = locationPhotoRecord(item, location);
+  const height =
+    photo?.width && photo?.height ? Math.round(width * (photo.height / photo.width)) : undefined;
+  return resizeSupabaseImageUrl(photo?.imageUrl ?? null, width, height);
+}
+
+// Grid/list tiles are always square (aspectRatio 1 / 52x52), so plain
+// "cover" already gives the desired result for both orientations: landscape
+// photos fill by height (full height shown, cropped left/right) and
+// portrait photos fill by width (full width shown, cropped top/bottom).
+// An earlier version special-cased portraits to "contain" to avoid any
+// cropping, but that pillarboxed them instead of showing full width.
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function Chip({ label, active, onPress, variant }: { label: string; active: boolean; onPress: () => void; variant: 'primary' | 'accent' }) {
-  const activeColor = variant === 'primary' ? C.primary : C.accent;
-  const activeBg    = variant === 'primary' ? C.primaryMuted : C.accentMuted;
+function Chip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  variant?: 'primary' | 'accent';
+}) {
   return (
-    <TouchableOpacity
+    <Touchable
       onPress={onPress}
-      style={[styles.chip, active && { borderColor: activeColor, backgroundColor: activeBg }]}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: active }}
+      accessibilityLabel={label}
+      style={[styles.chip, active && { borderColor: C.primary, backgroundColor: C.primary }]}
     >
-      <Text style={[styles.chipText, active && { color: activeColor, fontFamily: FONT.semiBold }]}>
+      <Text style={[styles.chipText, active && { color: C.bg, fontFamily: FONT.bold }]}>
         {label}
       </Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
@@ -325,7 +453,14 @@ function CategoryHeader({ label }: { label: string }) {
 }
 
 function GridRow({
-  items, cols, itemWidth, location, isAdmin, selectedIds, onPress, onLongPress,
+  items,
+  cols,
+  itemWidth,
+  location,
+  isAdmin,
+  selectedIds,
+  onPress,
+  onLongPress,
 }: {
   items: MenuItem[];
   cols: number;
@@ -341,7 +476,7 @@ function GridRow({
       {items.map((item) => {
         const selected = selectedIds.has(item.id);
         return (
-          <TouchableOpacity
+          <Touchable
             key={item.id}
             style={[styles.gridCard, { width: itemWidth }, selected && styles.cardSelected]}
             onPress={() => onPress(item)}
@@ -354,20 +489,31 @@ function GridRow({
                 <Text style={styles.checkMark}>✓</Text>
               </View>
             )}
-            {locationPhoto(item, location) ? (
-              <Image source={{ uri: locationPhoto(item, location)! }} style={styles.gridImage} contentFit="cover" transition={200} />
+            {locationPhoto(item, location, Math.round(itemWidth * 2)) ? (
+              <Image
+                source={{ uri: locationPhoto(item, location, Math.round(itemWidth * 2))! }}
+                style={styles.gridImage}
+                contentFit="cover"
+                transition={200}
+              />
             ) : (
               <View style={[styles.gridImage, styles.imagePlaceholder]} />
             )}
             <View style={styles.gridBody}>
-              <Text style={styles.gridName} numberOfLines={2}>{item.name}</Text>
+              <Text style={styles.gridName} numberOfLines={2}>
+                {item.name}
+              </Text>
               {item.subCategory ? (
-                <Text style={styles.gridSub} numberOfLines={1}>{item.subCategory}</Text>
+                <Text style={styles.gridSub} numberOfLines={1}>
+                  {item.subCategory}
+                </Text>
               ) : item.category ? (
-                <Text style={styles.gridSub} numberOfLines={1}>{item.category}</Text>
+                <Text style={styles.gridSub} numberOfLines={1}>
+                  {item.category}
+                </Text>
               ) : null}
             </View>
-          </TouchableOpacity>
+          </Touchable>
         );
       })}
       {Array.from({ length: cols - items.length }).map((_, i) => (
@@ -378,7 +524,12 @@ function GridRow({
 }
 
 function ListCard({
-  item, location, isAdmin, selected, onPress, onLongPress,
+  item,
+  location,
+  isAdmin,
+  selected,
+  onPress,
+  onLongPress,
 }: {
   item: MenuItem;
   location: string;
@@ -388,7 +539,7 @@ function ListCard({
   onLongPress: () => void;
 }) {
   return (
-    <TouchableOpacity
+    <Touchable
       style={[styles.listCard, selected && styles.cardSelected]}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -396,8 +547,13 @@ function ListCard({
       accessibilityLabel={`View ${item.name}`}
     >
       <View style={styles.listImageWrap}>
-        {locationPhoto(item, location) ? (
-          <Image source={{ uri: locationPhoto(item, location)! }} style={styles.listImage} contentFit="cover" transition={200} />
+        {locationPhoto(item, location, 104) ? (
+          <Image
+            source={{ uri: locationPhoto(item, location, 104)! }}
+            style={styles.listImage}
+            contentFit="cover"
+            transition={200}
+          />
         ) : (
           <View style={[styles.listImage, styles.imagePlaceholder]} />
         )}
@@ -409,16 +565,20 @@ function ListCard({
       </View>
       <View style={styles.listBody}>
         <Text style={styles.listName}>{item.name}</Text>
-        {(item.category || item.subCategory) ? (
+        {item.category || item.subCategory ? (
           <View style={styles.listBreadcrumb}>
-            {item.category    ? <Text style={styles.listBreadcrumbCat}>{item.category}</Text> : null}
-            {item.category && item.subCategory ? <Text style={styles.listBreadcrumbSep}> › </Text> : null}
-            {item.subCategory ? <Text style={styles.listBreadcrumbSub}>{item.subCategory}</Text> : null}
+            {item.category ? <Text style={styles.listBreadcrumbCat}>{item.category}</Text> : null}
+            {item.category && item.subCategory ? (
+              <Text style={styles.listBreadcrumbSep}> › </Text>
+            ) : null}
+            {item.subCategory ? (
+              <Text style={styles.listBreadcrumbSub}>{item.subCategory}</Text>
+            ) : null}
           </View>
         ) : null}
       </View>
       <Text style={styles.listArrow}>›</Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
@@ -428,107 +588,149 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
 
   searchRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 4,
   },
   searchInput: {
-    flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border,
-    borderRadius: 12, paddingHorizontal: 16, paddingVertical: 11,
-    color: C.text, fontSize: 15, fontFamily: FONT.regular, minHeight: 46,
+    flex: 1,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    color: C.text,
+    fontSize: 14,
+    fontFamily: FONT.regular,
+    height: 40,
   },
-  filterBtn: {
-    height: 46, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1,
-    borderColor: C.border, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center',
+  menuBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  filterBtnActive:     { borderColor: C.primary, backgroundColor: C.primaryMuted },
-  filterBtnText:       { fontSize: 11, letterSpacing: 1.5, fontFamily: FONT.semiBold, color: C.textSub },
-  filterBtnTextActive: { color: C.primary },
-  filterBadge: {
-    position: 'absolute', top: 6, right: 6,
-    width: 14, height: 14, borderRadius: 7,
-    backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center',
-  },
-  filterBadgeText: { fontSize: 9, color: '#fff', fontFamily: FONT.bold },
 
   expandedFilters: { borderTopWidth: 1, borderTopColor: C.border, marginTop: 10, paddingTop: 2 },
-  filterSection:   { paddingTop: 10 },
+  filterSection: { paddingTop: 10 },
   filterLabel: {
-    fontSize: 10, letterSpacing: 2, textTransform: 'uppercase',
-    color: C.textMuted, fontFamily: FONT.semiBold, paddingHorizontal: 14, marginBottom: 7,
+    fontSize: 10,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: C.textMuted,
+    fontFamily: FONT.semiBold,
+    paddingHorizontal: 14,
+    marginBottom: 7,
   },
   chipRow: { paddingHorizontal: 12, gap: 7, flexDirection: 'row' },
   chip: {
-    paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20,
-    borderWidth: 1, borderColor: C.border, backgroundColor: C.surface,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    minHeight: 40,
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.surface,
   },
-  chipText: { fontSize: 13, color: C.textSub, fontFamily: FONT.medium },
-
-  resultsBar: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4,
-  },
-  resultCount:      { fontSize: 12, color: C.textMuted, fontFamily: FONT.regular },
-  viewToggle:       { flexDirection: 'row', gap: 6, alignItems: 'center' },
-
-  editCatBtn: {
-    height: 34, paddingHorizontal: 12, borderRadius: 9,
-    borderWidth: 1, borderColor: C.borderBright, backgroundColor: C.surface,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  editCatBtnText: { fontSize: 12, color: C.textSub, fontFamily: FONT.semiBold },
-
-  viewBtn: {
-    width: 34, height: 34, borderRadius: 9, borderWidth: 1,
-    borderColor: C.border, backgroundColor: C.surface,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  viewBtnActive:     { borderColor: C.primary, backgroundColor: C.primaryMuted },
-  viewBtnIcon:       { fontSize: 16, color: C.textMuted },
-  viewBtnIconActive: { color: C.primary },
+  chipText: { fontSize: 12.5, color: C.text, fontFamily: FONT.semiBold },
 
   catHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: GRID_PADDING, paddingTop: 16, paddingBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: GRID_PADDING,
+    paddingTop: 16,
+    paddingBottom: 10,
   },
   catHeaderText: {
-    fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
-    color: C.textSub, fontFamily: FONT.semiBold,
+    fontSize: 10.5,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: C.textMuted,
+    fontFamily: FONT.bold,
   },
   catHeaderLine: { flex: 1, height: 1, backgroundColor: C.border },
 
   gridList: { paddingBottom: 40 },
-  gridRow:  { flexDirection: 'row', paddingHorizontal: GRID_PADDING, marginBottom: GRID_GAP },
-  gridCard: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 12, overflow: 'hidden' },
-  gridImage: { width: '100%', aspectRatio: 1 },
-  gridBody:  { padding: 8, gap: 2 },
-  gridName:  { fontSize: 12, color: C.text,    fontFamily: FONT.semiBold, lineHeight: 17 },
-  gridSub:   { fontSize: 10, color: C.textSub, fontFamily: FONT.regular },
+  gridRow: { flexDirection: 'row', paddingHorizontal: GRID_PADDING, marginBottom: GRID_GAP },
+  gridCard: {
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  gridImage: { width: '100%', aspectRatio: 1, backgroundColor: C.track },
+  gridBody: { padding: 8, gap: 2 },
+  gridName: { fontSize: 12, color: C.text, fontFamily: FONT.semiBold, lineHeight: 17 },
+  gridSub: { fontSize: 10, color: C.textSub, fontFamily: FONT.regular },
 
   flatList: { padding: 12, paddingTop: 6, paddingBottom: 40 },
   listCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface,
-    borderWidth: 1, borderColor: C.border, borderRadius: 14, marginBottom: 10, overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+    marginBottom: 8,
+    padding: 8,
+    gap: 12,
   },
   listImageWrap: { position: 'relative' },
-  listImage:     { width: 58, height: 58 },
-  listBody:      { flex: 1, paddingHorizontal: 14, paddingVertical: 8, gap: 2 },
-  listName:          { fontSize: 15, color: C.text, fontFamily: FONT.semiBold },
-  listBreadcrumb:    { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  listBreadcrumbCat: { fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', color: C.primary, fontFamily: FONT.semiBold },
-  listBreadcrumbSep: { fontSize: 9, color: C.textMuted, fontFamily: FONT.regular },
-  listBreadcrumbSub: { fontSize: 9, color: C.textMuted, fontFamily: FONT.medium, textTransform: 'uppercase', letterSpacing: 1 },
-  listArrow:         { fontSize: 20, color: C.textMuted, paddingRight: 14 },
+  listImage: { width: 52, height: 52, borderRadius: 7, backgroundColor: C.track },
+  listBody: { flex: 1, gap: 2 },
+  listName: { fontSize: 14.5, color: C.text, fontFamily: FONT.bold },
+  listBreadcrumb: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  listBreadcrumbCat: {
+    fontSize: 11,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    color: C.textSub,
+    fontFamily: FONT.regular,
+  },
+  listBreadcrumbSep: { fontSize: 11, color: C.textSub, fontFamily: FONT.regular },
+  listBreadcrumbSub: {
+    fontSize: 11,
+    color: C.textSub,
+    fontFamily: FONT.regular,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  listArrow: { fontSize: 17, color: C.chevron, paddingRight: 8 },
 
-  cardSelected:  { borderColor: C.primary, backgroundColor: C.primaryMuted },
+  cardSelected: { borderColor: C.primary, backgroundColor: C.primaryMuted },
   checkOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(123,120,255,0.3)', alignItems: 'center', justifyContent: 'center', zIndex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(46,74,58,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
   },
   listCheckOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(123,120,255,0.4)', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(46,74,58,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   checkMark: { fontSize: 24, color: '#fff', fontFamily: FONT.bold },
 
-  imagePlaceholder: { backgroundColor: C.surfaceHigh },
+  imagePlaceholder: { backgroundColor: C.track },
 });

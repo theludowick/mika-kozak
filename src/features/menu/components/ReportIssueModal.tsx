@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Text, TextInput,
   Modal, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import { useAuth } from '../../auth/AuthContext';
 import { submitIssue } from '../../../services/reportedIssuesService';
 import { C, FONT } from '../../../constants/theme';
@@ -53,9 +54,9 @@ export function ReportIssueModal({ visible, itemId, itemName, onClose }: ReportI
               <Text style={styles.body}>
                 Your report has been submitted. Thanks for helping us keep the learning menu up to date!
               </Text>
-              <TouchableOpacity style={styles.primaryBtn} onPress={onClose}>
+              <Touchable feedback="tint" style={styles.primaryBtn} onPress={onClose}>
                 <Text style={styles.primaryBtnText}>Close</Text>
-              </TouchableOpacity>
+              </Touchable>
             </>
           ) : (
             /* ── Form state ─────────────────────────────────────────────── */
@@ -77,7 +78,8 @@ export function ReportIssueModal({ visible, itemId, itemName, onClose }: ReportI
                 autoFocus
               />
               <View style={styles.btnRow}>
-                <TouchableOpacity
+                <Touchable
+                  feedback="tint"
                   style={[styles.primaryBtn, (!message.trim() || submitting) && styles.btnDisabled]}
                   onPress={() => void handleSubmit()}
                   disabled={!message.trim() || submitting}
@@ -85,10 +87,10 @@ export function ReportIssueModal({ visible, itemId, itemName, onClose }: ReportI
                   {submitting
                     ? <ActivityIndicator color="#fff" size="small" />
                     : <Text style={styles.primaryBtnText}>Submit</Text>}
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.ghostBtn} onPress={onClose} disabled={submitting}>
+                </Touchable>
+                <Touchable feedback="tint" style={styles.ghostBtn} onPress={onClose} disabled={submitting}>
                   <Text style={styles.ghostBtnText}>Cancel</Text>
-                </TouchableOpacity>
+                </Touchable>
               </View>
             </>
           )}

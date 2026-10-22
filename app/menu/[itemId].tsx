@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useLocalSearchParams, Stack, Redirect } from 'expo-router';
 import { useMenuItems } from '../../src/services/menuService';
-import { useLocation, LocationHeaderButton } from '../../src/contexts/LocationContext';
+import { useLocation } from '../../src/contexts/LocationContext';
 import { useAuth } from '../../src/features/auth/AuthContext';
 import { MenuItemDetailScreen } from '../../src/features/menu/MenuItemDetailScreen';
 import { LoadingState } from '../../src/components/ui/LoadingState';
@@ -33,7 +33,7 @@ export default function MenuItemPage() {
 
   return (
     <View style={styles.root}>
-      <Stack.Screen options={{ title: item.name, headerRight: () => <LocationHeaderButton /> }} />
+      <Stack.Screen options={{ title: item.name }} />
       <MenuItemDetailScreen item={item} selectedLocation={location} allItems={items ?? []} autoEdit={edit === '1'} />
     </View>
   );

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView,
-  Modal, Alert, StyleSheet, ActivityIndicator,
+  View, Text, ScrollView,
+  Modal, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import { Touchable } from '../../components/ui/Touchable';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { useReportedIssues, resolveIssue } from '../../services/reportedIssuesService';
 import { QUERY_KEYS } from '../../constants/queryKeys';
+import { showAppAlert } from '../../components/ui/AppAlert';
 import { C, FONT } from '../../constants/theme';
 
 interface ReportedIssuesModalProps {
@@ -31,7 +33,7 @@ export function ReportedIssuesModal({ visible, onClose, onGoToItem }: ReportedIs
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.unresolvedIssueCount });
       setConfirmingId(null);
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setResolving(false);
     }
@@ -46,9 +48,9 @@ export function ReportedIssuesModal({ visible, onClose, onGoToItem }: ReportedIs
 
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Reported Issues</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+          <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
             <Text style={styles.closeBtnText}>✕</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
 
         {isLoading ? (
@@ -75,18 +77,18 @@ export function ReportedIssuesModal({ visible, onClose, onGoToItem }: ReportedIs
                     <Text style={styles.issueItem}>{issue.item_name}</Text>
                     <Text style={styles.issueMessage}>{issue.message}</Text>
                     <View style={styles.issueActions}>
-                      <TouchableOpacity
+                      <Touchable feedback="tint"
                         style={styles.goToBtn}
                         onPress={() => onGoToItem(issue.item_id)}
                       >
                         <Text style={styles.goToBtnText}>Go to Item →</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
+                      </Touchable>
+                      <Touchable feedback="tint"
                         style={styles.resolveBtn}
                         onPress={() => setConfirmingId(issue.id)}
                       >
                         <Text style={styles.resolveBtnText}>Mark as Done</Text>
-                      </TouchableOpacity>
+                      </Touchable>
                     </View>
                   </View>
                 ))}
@@ -129,7 +131,7 @@ export function ReportedIssuesModal({ visible, onClose, onGoToItem }: ReportedIs
                 <Text style={styles.confirmBody}>
                   This will log the resolution and remove the issue from the open queue.
                 </Text>
-                <TouchableOpacity
+                <Touchable feedback="tint"
                   style={[styles.confirmBtnResolve, resolving && styles.btnDisabled]}
                   onPress={() => void handleResolve()}
                   disabled={resolving}
@@ -137,14 +139,14 @@ export function ReportedIssuesModal({ visible, onClose, onGoToItem }: ReportedIs
                   {resolving
                     ? <ActivityIndicator color="#fff" size="small" />
                     : <Text style={styles.confirmBtnResolveText}>Mark as Done</Text>}
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Touchable>
+                <Touchable feedback="tint"
                   style={styles.confirmBtnCancel}
                   onPress={() => setConfirmingId(null)}
                   disabled={resolving}
                 >
                   <Text style={styles.confirmBtnCancelText}>Cancel</Text>
-                </TouchableOpacity>
+                </Touchable>
               </View>
             </View>
           </Modal>

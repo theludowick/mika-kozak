@@ -4,7 +4,7 @@
  * Prerequisites:
  *   1. Run supabase/migrations/002_menu_quiz_tables.sql in the Supabase SQL editor first.
  *   2. Add your service role key to .env:
- *        SUPABASE_SERVICE_ROLE_KEY=your_key_here
+ *        SUPABASE_SECRET_KEY=your_key_here
  *      (Find it in Supabase dashboard → Project Settings → API → service_role key)
  *
  * Run:
@@ -36,13 +36,13 @@ function loadEnv() {
 
 const envVars = loadEnv();
 const SUPABASE_URL = process.env.SUPABASE_URL ?? envVars.EXPO_PUBLIC_SUPABASE_URL;
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? envVars.SUPABASE_SERVICE_ROLE_KEY;
+const SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? envVars.SUPABASE_SECRET_KEY;
 const MENU_CSV_URL = process.env.EXPO_PUBLIC_MENU_CSV_URL ?? envVars.EXPO_PUBLIC_MENU_CSV_URL;
 const QUIZ_CSV_URL = process.env.EXPO_PUBLIC_QUIZ_CSV_URL ?? envVars.EXPO_PUBLIC_QUIZ_CSV_URL;
 
-if (!SERVICE_ROLE_KEY) {
-  console.error('❌  Missing SUPABASE_SERVICE_ROLE_KEY.');
-  console.error('    Add it to .env: SUPABASE_SERVICE_ROLE_KEY=your_key_here');
+if (!SECRET_KEY) {
+  console.error('❌  Missing SUPABASE_SECRET_KEY.');
+  console.error('    Add it to .env: SUPABASE_SECRET_KEY=your_key_here');
   console.error('    (Supabase dashboard → Project Settings → API → service_role)');
   process.exit(1);
 }
@@ -51,7 +51,7 @@ if (!MENU_CSV_URL || !QUIZ_CSV_URL) {
   process.exit(1);
 }
 
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+const supabase = createClient(SUPABASE_URL, SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

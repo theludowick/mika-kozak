@@ -1,12 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  Modal, Alert, StyleSheet, Platform, ActivityIndicator,
+  View, Text, TextInput, ScrollView,
+  Modal, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Category, MenuItem } from '../../../types/menu';
 import { renameSubCategory, deleteSubCategory } from '../../../services/categoryService';
 import { QUERY_KEYS } from '../../../constants/queryKeys';
+import { showAppAlert } from '../../../components/ui/AppAlert';
 import { C, FONT } from '../../../constants/theme';
 
 interface SubCategoryEditModalProps {
@@ -47,7 +49,7 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
     const newName = editing.draft.trim();
     if (!newName || newName === editing.oldName) { setEditing(null); return; }
     if (subCategories.includes(newName)) {
-      Alert.alert('Already exists', `Sub-category "${newName}" already exists in this category.`);
+      showAppAlert('Already exists', `Sub-category "${newName}" already exists in this category.`);
       return;
     }
     setSaving(true);
@@ -56,7 +58,7 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
       setEditing(null);
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      showAppAlert('Error', (e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -71,7 +73,7 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
         await deleteSubCategory(selectedCategory, subCat);
         void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
       } catch (e) {
-        Alert.alert('Error', (e as Error).message);
+        showAppAlert('Error', (e as Error).message);
       } finally {
         setSaving(false);
       }
@@ -79,14 +81,10 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
     const msg = count > 0
       ? `"${subCat}" will be removed from ${count} item${count !== 1 ? 's' : ''} in ${selectedCategory}.`
       : `Remove sub-category "${subCat}"?`;
-    if (Platform.OS === 'web') {
-      if ((window as Window & typeof globalThis).confirm(msg)) void doDelete();
-    } else {
-      Alert.alert('Remove sub-category?', msg, [
-        { text: 'Remove', style: 'destructive', onPress: () => void doDelete() },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-    }
+    showAppAlert('Remove sub-category?', msg, [
+      { text: 'Remove', style: 'destructive', onPress: () => void doDelete() },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   return (
@@ -96,15 +94,16 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>Sub-Categories</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+          <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
             <Text style={styles.closeBtnText}>✕</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
 
         {/* Category picker */}
         <View style={styles.catPickerWrap}>
           <Text style={styles.sectionLabel}>Select category</Text>
-          <TouchableOpacity
+          <Touchable
+            feedback="tint"
             style={styles.catTrigger}
             onPress={() => setCatPickerOpen((v) => !v)}
           >
@@ -112,13 +111,14 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
               {selectedCategory || 'Choose a category…'}
             </Text>
             <Text style={styles.catTriggerArrow}>{catPickerOpen ? '▲' : '▼'}</Text>
-          </TouchableOpacity>
+          </Touchable>
           {catPickerOpen && (
             <View style={styles.catDropdown}>
               <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled>
                 {categories.map((cat) => (
-                  <TouchableOpacity
+                  <Touchable
                     key={cat.id}
+                    feedback="tint"
                     style={[styles.catOption, cat.name === selectedCategory && styles.catOptionActive]}
                     onPress={() => {
                       setSelectedCategory(cat.name);
@@ -131,7 +131,7 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
                       {cat.name}
                     </Text>
                     {cat.name === selectedCategory && <Text style={styles.catOptionCheck}>✓</Text>}
-                  </TouchableOpacity>
+                  </Touchable>
                 ))}
               </ScrollView>
             </View>
@@ -169,24 +169,25 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
                   <View style={styles.actions}>
                     {isEditing ? (
                       <>
-                        <TouchableOpacity style={styles.actionBtn} onPress={() => void handleRename()} disabled={saving}>
+                        <Touchable feedback="tint" style={styles.actionBtn} onPress={() => void handleRename()} disabled={saving}>
                           <Text style={styles.actionSave}>Save</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionBtn} onPress={() => setEditing(null)}>
+                        </Touchable>
+                        <Touchable feedback="tint" style={styles.actionBtn} onPress={() => setEditing(null)}>
                           <Text style={styles.actionCancel}>Cancel</Text>
-                        </TouchableOpacity>
+                        </Touchable>
                       </>
                     ) : (
                       <>
-                        <TouchableOpacity
+                        <Touchable
+                          feedback="tint"
                           style={styles.actionBtn}
                           onPress={() => setEditing({ oldName: subCat, draft: subCat })}
                         >
                           <Text style={styles.actionEdit}>Rename</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionBtn} onPress={() => handleDelete(subCat)}>
+                        </Touchable>
+                        <Touchable feedback="tint" style={styles.actionBtn} onPress={() => handleDelete(subCat)}>
                           <Text style={styles.actionDelete}>Remove</Text>
-                        </TouchableOpacity>
+                        </Touchable>
                       </>
                     )}
                   </View>
@@ -208,9 +209,9 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
         )}
 
         <View style={styles.footer}>
-          <TouchableOpacity style={styles.doneBtn} onPress={onClose}>
+          <Touchable feedback="tint" style={styles.doneBtn} onPress={onClose}>
             <Text style={styles.doneBtnText}>Done</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
     </Modal>

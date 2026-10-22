@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, TouchableOpacity, Modal, Alert, StyleSheet,
+  View, Text, Modal, StyleSheet,
   Platform, FlatList, ActivityIndicator, ScrollView,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue, withSpring, runOnJS, useAnimatedStyle,
@@ -12,6 +13,7 @@ import type { Category, MenuItem } from '../../../types/menu';
 import { reorderMenuItems } from '../../../services/menuService';
 import { QUERY_KEYS } from '../../../constants/queryKeys';
 import { ItemFormModal } from './ItemFormModal';
+import { showAppAlert } from '../../../components/ui/AppAlert';
 import { C, FONT } from '../../../constants/theme';
 
 interface ItemsManagementModalProps {
@@ -75,7 +77,7 @@ export function ItemsManagementModal({ visible, categories, items, onClose, onEd
       await reorderMenuItems(localOrder.map((i) => i.id));
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
       onClose();
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setSaving(false); }
   };
 
@@ -87,28 +89,29 @@ export function ItemsManagementModal({ visible, categories, items, onClose, onEd
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.title}>Items Management</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>✕</Text>
-            </TouchableOpacity>
+            </Touchable>
           </View>
 
           {/* Category picker */}
           <View style={styles.catWrap}>
-            <TouchableOpacity style={styles.catTrigger} onPress={() => setCatPickerOpen((v) => !v)}>
+            <Touchable feedback="tint" style={styles.catTrigger} onPress={() => setCatPickerOpen((v) => !v)}>
               <Text style={styles.catTriggerValue}>{selectedCat || 'Select category…'}</Text>
               <Text style={styles.catTriggerArrow}>{catPickerOpen ? '▲' : '▼'}</Text>
-            </TouchableOpacity>
+            </Touchable>
             {catPickerOpen && (
               <ScrollView style={styles.catDropdown} nestedScrollEnabled>
                 {categories.map((cat) => (
-                  <TouchableOpacity
+                  <Touchable
                     key={cat.id}
+                    feedback="tint"
                     style={[styles.catOption, cat.name === selectedCat && styles.catOptionActive]}
                     onPress={() => { setSelectedCat(cat.name); setCatPickerOpen(false); }}
                   >
                     <Text style={[styles.catOptionText, cat.name === selectedCat && styles.catOptionTextActive]}>{cat.name}</Text>
                     {cat.name === selectedCat && <Text style={styles.catCheck}>✓</Text>}
-                  </TouchableOpacity>
+                  </Touchable>
                 ))}
               </ScrollView>
             )}
@@ -117,9 +120,9 @@ export function ItemsManagementModal({ visible, categories, items, onClose, onEd
           {/* Count + Add button */}
           <View style={styles.countRow}>
             <Text style={styles.countText}>{localOrder.length} item{localOrder.length !== 1 ? 's' : ''}</Text>
-            <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddForm(true)}>
+            <Touchable feedback="tint" style={styles.addBtn} onPress={() => setShowAddForm(true)}>
               <Text style={styles.addBtnText}>+ Add Item</Text>
-            </TouchableOpacity>
+            </Touchable>
           </View>
 
           {localOrder.length === 0 && (
@@ -157,13 +160,14 @@ export function ItemsManagementModal({ visible, categories, items, onClose, onEd
           />
 
           <View style={styles.footer}>
-            <TouchableOpacity
+            <Touchable
+              feedback="tint"
               style={[styles.saveBtn, saving && styles.btnDisabled]}
               onPress={() => void handleSaveOrder()}
               disabled={saving}
             >
               {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.saveBtnText}>Save Order & Close</Text>}
-            </TouchableOpacity>
+            </Touchable>
           </View>
         </View>
       </Modal>
@@ -229,9 +233,9 @@ function ItemRow({ item, rowIndex, totalCount, draggingIndexSV, onDragStart, onD
         <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
         {!!item.subCategory && <Text style={styles.itemSub}>{item.subCategory}</Text>}
       </View>
-      <TouchableOpacity style={styles.actionBtn} onPress={onEdit}>
+      <Touchable feedback="tint" style={styles.actionBtn} onPress={onEdit}>
         <Text style={styles.actionEdit}>Edit</Text>
-      </TouchableOpacity>
+      </Touchable>
     </Animated.View>
   );
 }

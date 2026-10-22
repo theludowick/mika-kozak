@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
-  Modal, Alert, StyleSheet, Platform, ActivityIndicator, FlatList,
+  View, Text, TextInput,
+  Modal, StyleSheet, ActivityIndicator, FlatList,
 } from 'react-native';
+import { Touchable } from '../../../components/ui/Touchable';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue, useAnimatedStyle, withSpring, withTiming, withDelay,
@@ -21,6 +22,7 @@ import {
 import { reorderMenuItems } from '../../../services/menuService';
 import { QUERY_KEYS } from '../../../constants/queryKeys';
 import { ItemFormModal } from './ItemFormModal';
+import { showAppAlert } from '../../../components/ui/AppAlert';
 import { C, FONT } from '../../../constants/theme';
 
 interface CategoryEditModalProps {
@@ -47,13 +49,13 @@ function calcTarget(idx: number, dy: number, total: number, rowH: number) {
 function DrillHeader({ title, onBack, onClose }: { title: string; onBack: () => void; onClose: () => void }) {
   return (
     <View style={styles.subHeader}>
-      <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+      <Touchable feedback="tint" onPress={onBack} style={styles.backBtn}>
         <Text style={styles.backBtnText}>‹ Back</Text>
-      </TouchableOpacity>
+      </Touchable>
       <Text style={styles.subHeaderTitle} numberOfLines={1}>{title}</Text>
-      <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+      <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
         <Text style={styles.closeBtnText}>✕</Text>
-      </TouchableOpacity>
+      </Touchable>
     </View>
   );
 }
@@ -122,7 +124,7 @@ function CatRow({
           </View>
         </GestureDetector>
 
-        <TouchableOpacity style={styles.nameWrap} onPress={onOpenSubCats}>
+        <Touchable feedback="tint" style={styles.nameWrap} onPress={onOpenSubCats}>
           {isEditing ? (
             <TextInput
               style={styles.nameInput}
@@ -140,26 +142,26 @@ function CatRow({
               </Text>
             </>
           )}
-        </TouchableOpacity>
+        </Touchable>
 
         <View style={styles.actions}>
           {isEditing ? (
             <>
-              <TouchableOpacity style={styles.actionBtn} onPress={onEditSubmit} disabled={saving}>
+              <Touchable feedback="tint" style={styles.actionBtn} onPress={onEditSubmit} disabled={saving}>
                 <Text style={styles.actionSave}>Save</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.actionBtn} onPress={onEditCancel}>
+              </Touchable>
+              <Touchable feedback="tint" style={styles.actionBtn} onPress={onEditCancel}>
                 <Text style={styles.actionCancel}>✕</Text>
-              </TouchableOpacity>
+              </Touchable>
             </>
           ) : (
             <>
-              <TouchableOpacity style={styles.actionBtn} onPress={onStartEdit}>
+              <Touchable feedback="tint" style={styles.actionBtn} onPress={onStartEdit}>
                 <Text style={styles.actionEdit}>Rename</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.actionBtn} onPress={onDelete}>
+              </Touchable>
+              <Touchable feedback="tint" style={styles.actionBtn} onPress={onDelete}>
                 <Text style={styles.actionDelete}>Delete</Text>
-              </TouchableOpacity>
+              </Touchable>
             </>
           )}
         </View>
@@ -235,13 +237,13 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
     const name = newName.trim();
     if (!name) return;
     if (localOrder.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
-      Alert.alert('Already exists', `"${name}" already exists in this category.`); return;
+      showAppAlert('Already exists', `"${name}" already exists in this category.`); return;
     }
     setAddingSub(true);
     try {
       await addSubCategory(name, category.name, localOrder.length);
       invalidate(); setNewName(''); setShowAddForm(false);
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setAddingSub(false); }
   };
 
@@ -249,13 +251,13 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
     const name = editingDraft.trim();
     if (!name || name === sub.name) { setEditingId(null); return; }
     if (localOrder.some((s) => s.id !== sub.id && s.name.toLowerCase() === name.toLowerCase())) {
-      Alert.alert('Already exists', `"${name}" already exists.`); return;
+      showAppAlert('Already exists', `"${name}" already exists.`); return;
     }
     setRenamingSub(true);
     try {
       await renameSubCategoryFull(sub.id, category.name, sub.name, name);
       invalidate(); setEditingId(null);
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setRenamingSub(false); }
   };
 
@@ -264,26 +266,22 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
     try {
       await moveSubCategoryToCategory(sub.id, sub.name, category.name, toCategory);
       invalidate();
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
   };
 
   const handleDelete = (sub: SubCategory) => {
     const count = items.filter((i) => i.category === category.name && i.subCategory === sub.name).length;
     const doDelete = async () => {
       try { await deleteSubCategoryFull(sub.id, category.name, sub.name); invalidate(); }
-      catch (e) { Alert.alert('Error', (e as Error).message); }
+      catch (e) { showAppAlert('Error', (e as Error).message); }
     };
     const msg = count > 0
       ? `Remove "${sub.name}"? It will be cleared from ${count} item${count !== 1 ? 's' : ''}.`
       : `Remove sub-category "${sub.name}"?`;
-    if (Platform.OS === 'web') {
-      if ((window as Window & typeof globalThis).confirm(msg)) void doDelete();
-    } else {
-      Alert.alert('Remove?', msg, [
-        { text: 'Remove', style: 'destructive', onPress: () => void doDelete() },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-    }
+    showAppAlert('Remove?', msg, [
+      { text: 'Remove', style: 'destructive', onPress: () => void doDelete() },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const handleSaveOrder = async () => {
@@ -292,7 +290,7 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
       await reorderSubCategories(localOrder.map((s) => s.id));
       invalidate();
       onSaved();
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setSaving(false); }
   };
 
@@ -303,9 +301,9 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
       <View style={styles.countRow}>
         <Text style={styles.countText}>{localOrder.length} sub-categor{localOrder.length !== 1 ? 'ies' : 'y'}</Text>
         {!showAddForm && (
-          <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddForm(true)}>
+          <Touchable feedback="tint" style={styles.addBtn} onPress={() => setShowAddForm(true)}>
             <Text style={styles.addBtnText}>+ Add Sub-category</Text>
-          </TouchableOpacity>
+          </Touchable>
         )}
       </View>
 
@@ -321,16 +319,17 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
             onSubmitEditing={() => void handleAdd()}
             autoFocus
           />
-          <TouchableOpacity
+          <Touchable
+            feedback="tint"
             style={[styles.addBtn, (!newName.trim() || addingSub) && styles.btnDisabled]}
             onPress={() => void handleAdd()}
             disabled={!newName.trim() || addingSub}
           >
             {addingSub ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.addBtnText}>Save</Text>}
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.cancelAddBtn} onPress={() => { setShowAddForm(false); setNewName(''); }}>
+          </Touchable>
+          <Touchable feedback="tint" style={styles.cancelAddBtn} onPress={() => { setShowAddForm(false); setNewName(''); }}>
             <Text style={styles.cancelAddBtnText}>Cancel</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       )}
 
@@ -385,31 +384,31 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
                         onSubmitEditing={() => void handleRename(sub)}
                         autoFocus returnKeyType="done"
                       />
-                      <TouchableOpacity style={styles.actionBtn} onPress={() => void handleRename(sub)} disabled={renamingSub}>
+                      <Touchable feedback="tint" style={styles.actionBtn} onPress={() => void handleRename(sub)} disabled={renamingSub}>
                         <Text style={styles.actionSave}>Save</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={styles.actionBtn} onPress={() => setEditingId(null)}>
+                      </Touchable>
+                      <Touchable feedback="tint" style={styles.actionBtn} onPress={() => setEditingId(null)}>
                         <Text style={styles.actionCancel}>✕</Text>
-                      </TouchableOpacity>
+                      </Touchable>
                     </View>
                   ) : (
-                    <TouchableOpacity style={styles.nameWrap} onPress={() => onOpenItems(sub)}>
+                    <Touchable feedback="tint" style={styles.nameWrap} onPress={() => onOpenItems(sub)}>
                       <Text style={styles.catName}>{sub.name}</Text>
                       <Text style={styles.catMeta}>{count} item{count !== 1 ? 's' : ''}</Text>
-                    </TouchableOpacity>
+                    </Touchable>
                   )}
 
                   {!isEditing && (
                     <View style={styles.actions}>
-                      <TouchableOpacity style={styles.actionBtn} onPress={() => { setEditingId(sub.id); setEditingDraft(sub.name); }}>
+                      <Touchable feedback="tint" style={styles.actionBtn} onPress={() => { setEditingId(sub.id); setEditingDraft(sub.name); }}>
                         <Text style={styles.actionEdit}>Rename</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={styles.actionBtn} onPress={() => setMovingId(isMoving ? null : sub.id)}>
+                      </Touchable>
+                      <Touchable feedback="tint" style={styles.actionBtn} onPress={() => setMovingId(isMoving ? null : sub.id)}>
                         <Text style={styles.actionMove}>Move</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={styles.actionBtn} onPress={() => handleDelete(sub)}>
+                      </Touchable>
+                      <Touchable feedback="tint" style={styles.actionBtn} onPress={() => handleDelete(sub)}>
                         <Text style={styles.actionDelete}>Delete</Text>
-                      </TouchableOpacity>
+                      </Touchable>
                     </View>
                   )}
                 </View>
@@ -418,17 +417,18 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
                   <View style={styles.movePicker}>
                     <Text style={styles.movePickerLabel}>Move to category</Text>
                     {othercats.map((cat) => (
-                      <TouchableOpacity
+                      <Touchable
                         key={cat.id}
+                        feedback="tint"
                         style={styles.movePickerOption}
                         onPress={() => void handleMove(sub, cat.name)}
                       >
                         <Text style={styles.movePickerOptionText}>{cat.name}</Text>
-                      </TouchableOpacity>
+                      </Touchable>
                     ))}
-                    <TouchableOpacity style={styles.movePickerOption} onPress={() => setMovingId(null)}>
+                    <Touchable feedback="tint" style={styles.movePickerOption} onPress={() => setMovingId(null)}>
                       <Text style={[styles.movePickerOptionText, { color: C.textMuted }]}>Cancel</Text>
-                    </TouchableOpacity>
+                    </Touchable>
                   </View>
                 )}
               </Animated.View>
@@ -437,24 +437,25 @@ function SubCatView({ category, subCategories, allCategories, items, onBack, onC
           );
         }}
         ListFooterComponent={noSubCatCount > 0 ? (
-          <TouchableOpacity style={styles.noneRow} onPress={() => onOpenItems(null)}>
+          <Touchable feedback="tint" style={styles.noneRow} onPress={() => onOpenItems(null)}>
             <View style={styles.noneRowLeft}>
               <Text style={styles.catName}>No sub-category</Text>
               <Text style={styles.catMeta}>{noSubCatCount} item{noSubCatCount !== 1 ? 's' : ''}</Text>
             </View>
             <Text style={styles.chevron}>›</Text>
-          </TouchableOpacity>
+          </Touchable>
         ) : null}
       />
 
       <View style={styles.footer}>
-        <TouchableOpacity
+        <Touchable
+          feedback="tint"
           style={[styles.saveBtn, saving && styles.btnDisabled]}
           onPress={() => void handleSaveOrder()}
           disabled={saving}
         >
           {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.saveBtnText}>Save</Text>}
-        </TouchableOpacity>
+        </Touchable>
       </View>
     </View>
   );
@@ -512,7 +513,7 @@ function ItemsView({ category, subCat, allItems, categories, onBack, onClose, on
       await reorderMenuItems(localOrder.map((i) => i.id));
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
       onSaved();
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setSaving(false); }
   };
 
@@ -525,9 +526,9 @@ function ItemsView({ category, subCat, allItems, categories, onBack, onClose, on
 
         <View style={styles.countRow}>
           <Text style={styles.countText}>{localOrder.length} item{localOrder.length !== 1 ? 's' : ''}</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddForm(true)}>
+          <Touchable feedback="tint" style={styles.addBtn} onPress={() => setShowAddForm(true)}>
             <Text style={styles.addBtnText}>+ Add Item</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
 
         {localOrder.length === 0 && (
@@ -564,13 +565,14 @@ function ItemsView({ category, subCat, allItems, categories, onBack, onClose, on
         />
 
         <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.saveBtn, saving && styles.btnDisabled]}
+          <Touchable
+            feedback="tint"
+          style={[styles.saveBtn, saving && styles.btnDisabled]}
             onPress={() => void handleSaveOrder()}
             disabled={saving}
           >
             {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.saveBtnText}>Save</Text>}
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
 
@@ -636,9 +638,9 @@ function ItemDragRow({ item, rowIndex, totalCount, draggingIndexSV, onDragStart,
       <View style={styles.itemInfo}>
         <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
       </View>
-      <TouchableOpacity style={styles.actionBtn} onPress={onEdit}>
+      <Touchable feedback="tint" style={styles.actionBtn} onPress={onEdit}>
         <Text style={styles.actionEdit}>Edit</Text>
-      </TouchableOpacity>
+      </Touchable>
     </Animated.View>
   );
 }
@@ -715,13 +717,13 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.categories });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
       setEditing(null);
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setSaving(false); }
   };
 
   const handleDelete = (cat: Category) => {
     if (items.some((i) => i.category === cat.name)) {
-      Alert.alert('Cannot delete', `"${cat.name}" still has items. Move them first.`); return;
+      showAppAlert('Cannot delete', `"${cat.name}" still has items. Move them first.`); return;
     }
     const doDelete = async () => {
       setSaving(true);
@@ -729,24 +731,20 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
         await deleteCategory(cat.id);
         setLocalOrder((prev) => prev.filter((c) => c.id !== cat.id));
         void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.categories });
-      } catch (e) { Alert.alert('Error', (e as Error).message); }
+      } catch (e) { showAppAlert('Error', (e as Error).message); }
       finally { setSaving(false); }
     };
-    if (Platform.OS === 'web') {
-      if ((window as Window & typeof globalThis).confirm(`Delete category "${cat.name}"?`)) void doDelete();
-    } else {
-      Alert.alert('Delete category?', `"${cat.name}" will be removed.`, [
-        { text: 'Delete', style: 'destructive', onPress: () => void doDelete() },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-    }
+    showAppAlert('Delete category?', `"${cat.name}" will be removed.`, [
+      { text: 'Delete', style: 'destructive', onPress: () => void doDelete() },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const handleAddCategory = async () => {
     const name = newCatName.trim();
     if (!name) return;
     if (localOrder.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-      Alert.alert('Already exists', `Category "${name}" already exists.`); return;
+      showAppAlert('Already exists', `Category "${name}" already exists.`); return;
     }
     setAddingCat(true);
     try {
@@ -760,7 +758,7 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
       setLocalOrder((prev) => [...prev, newCat]);
       setNewCatName(''); setShowAddForm(false);
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.categories });
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setAddingCat(false); }
   };
 
@@ -770,7 +768,7 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
       await reorderCategories(localOrder.map((c) => c.id));
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.categories });
       showSavedToast();
-    } catch (e) { Alert.alert('Error', (e as Error).message); }
+    } catch (e) { showAppAlert('Error', (e as Error).message); }
     finally { setSaving(false); }
   };
 
@@ -809,17 +807,17 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
           <>
             <View style={styles.header}>
               <Text style={styles.title}>Items & Categories Settings</Text>
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+              <Touchable feedback="tint" onPress={onClose} style={styles.closeBtn}>
                 <Text style={styles.closeBtnText}>✕</Text>
-              </TouchableOpacity>
+              </Touchable>
             </View>
 
             <View style={styles.countRow}>
               <Text style={styles.countText}>{localOrder.length} categor{localOrder.length !== 1 ? 'ies' : 'y'}</Text>
               {!showAddForm && (
-                <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddForm(true)}>
+                <Touchable feedback="tint" style={styles.addBtn} onPress={() => setShowAddForm(true)}>
                   <Text style={styles.addBtnText}>+ Add Category</Text>
-                </TouchableOpacity>
+                </Touchable>
               )}
             </View>
 
@@ -835,16 +833,17 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
                   onSubmitEditing={() => void handleAddCategory()}
                   autoFocus
                 />
-                <TouchableOpacity
+                <Touchable
+                  feedback="tint"
                   style={[styles.addBtn, (!newCatName.trim() || addingCat) && styles.btnDisabled]}
                   onPress={() => void handleAddCategory()}
                   disabled={!newCatName.trim() || addingCat}
                 >
                   {addingCat ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.addBtnText}>Save</Text>}
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.cancelAddBtn} onPress={() => { setShowAddForm(false); setNewCatName(''); }}>
+                </Touchable>
+                <Touchable feedback="tint" style={styles.cancelAddBtn} onPress={() => { setShowAddForm(false); setNewCatName(''); }}>
                   <Text style={styles.cancelAddBtnText}>Cancel</Text>
-                </TouchableOpacity>
+                </Touchable>
               </View>
             )}
 
@@ -909,13 +908,14 @@ export function CategoryEditModal({ visible, categories, items, isLoading, isErr
             />
 
             <View style={styles.footer}>
-              <TouchableOpacity
-                style={[styles.saveBtn, saving && styles.btnDisabled]}
+              <Touchable
+                feedback="tint"
+          style={[styles.saveBtn, saving && styles.btnDisabled]}
                 onPress={() => void handleSaveOrder()}
                 disabled={saving}
               >
                 {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.saveBtnText}>Save</Text>}
-              </TouchableOpacity>
+              </Touchable>
             </View>
           </>
         )}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BnBlock } from './sop';
 
 // ── Raw CSV row schema (kept for tests / legacy reference) ──────────────────
 
@@ -50,17 +51,20 @@ export interface MenuItemPhoto {
   locations: LocationCode[];
   note: string | null;
   sortOrder: number;
+  /** Natural pixel dimensions, captured at upload time — null for photos uploaded before this existed */
+  width: number | null;
+  height: number | null;
 }
 
 // ── Parsed menu item ────────────────────────────────────────────────────────
 
 export interface MenuItemFields {
-  ingredients: string;
-  description: string;
-  presentation: string;
-  takeout: string;
-  facts: string;
-  upsell: string;
+  ingredients: BnBlock[];
+  description: BnBlock[];
+  presentation: BnBlock[];
+  takeout: BnBlock[];
+  facts: BnBlock[];
+  upsell: BnBlock[];
 }
 
 // Per-location field overrides; any subset of MenuItemFields plus optional relatedIds
@@ -82,15 +86,17 @@ export interface MenuItem {
   imageUrl: string | null;
   /** All uploaded photos for this item, ordered by sort_order */
   photos: MenuItemPhoto[];
-  fields: MenuItemFields;       // base values shared across locations
+  fields: MenuItemFields; // base values shared across locations
   overrides: MenuItemOverrides; // per-location field overrides
+  /** Plain-text mirror of fields.ingredients (base only), for search */
+  ingredientsText: string;
 }
 
 export function resolveField(
   item: MenuItem,
   location: LocationCode,
   field: keyof MenuItemFields,
-): string {
+): BnBlock[] {
   return item.overrides[location]?.[field] ?? item.fields[field];
 }
 
