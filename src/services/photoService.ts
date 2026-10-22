@@ -31,7 +31,7 @@ export async function uploadMenuPhoto(
       method: 'POST',
       headers: {
         Authorization: `Bearer ${session.access_token}`,
-        apikey: ENV.SUPABASE_ANON_KEY,
+        apikey: ENV.SUPABASE_PUBLISHABLE_KEY,
         'Content-Type': 'image/jpeg',
       },
       body: blob,
