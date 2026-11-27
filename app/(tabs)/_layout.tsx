@@ -95,9 +95,9 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="quiz"
           options={{
-            title: 'Quiz',
-            tabBarLabel: 'Quiz',
-            // The hub banner carries location + profile itself.
+            title: 'Train',
+            tabBarLabel: 'Train',
+            // The Train screens lay out their own header.
             headerShown: false,
             tabBarIcon: ({ color, size }) => <TabIcon name="quiz" color={color as string} size={size} />,
           }}
