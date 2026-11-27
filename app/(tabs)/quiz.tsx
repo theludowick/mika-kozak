@@ -17,7 +17,7 @@ import {
   startSession,
   useTrainHome,
   type Area,
-  type SessionSummary,
+  type SessionResult,
   type TrainSession,
 } from '../../src/services/trainingService';
 
@@ -27,7 +27,7 @@ import {
 type Screen =
   | { name: 'home' }
   | { name: 'session'; session: TrainSession & { sessionId: string } }
-  | { name: 'summary'; summary: SessionSummary };
+  | { name: 'summary'; result: SessionResult };
 
 export default function TrainTab() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
@@ -72,8 +72,8 @@ export default function TrainTab() {
   const finish = async (sessionId: string) => {
     if (!company) return;
     try {
-      const { summary } = await completeSession(company.id, sessionId);
-      setScreen({ name: 'summary', summary });
+      const result = await completeSession(company.id, sessionId);
+      setScreen({ name: 'summary', result });
     } catch (e) {
       showAppAlert('Could not finish the session', (e as Error).message);
       setScreen({ name: 'home' });
@@ -106,7 +106,7 @@ export default function TrainTab() {
         />
       ) : screen.name === 'summary' ? (
         <MissionCompleteScreen
-          summary={screen.summary}
+          result={screen.result}
           onDone={() => setScreen({ name: 'home' })}
         />
       ) : (

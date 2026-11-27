@@ -386,7 +386,10 @@ function OrderSteps({
 function Feedback({ result, source }: { result: AnswerResult; source: SourceRef }) {
   return (
     <View style={[styles.feedback, result.correct ? styles.feedbackGood : styles.feedbackBad]}>
-      <Text style={styles.feedbackTitle}>{result.correct ? 'Correct' : 'Not quite'}</Text>
+      <Text style={styles.feedbackTitle}>
+        {result.correct ? 'Correct' : 'Not quite'}
+        {!!result.xp && <Text style={styles.feedbackXp}>{`  +${result.xp} XP`}</Text>}
+      </Text>
       {!!result.explanation && <Text style={styles.feedbackText}>{result.explanation}</Text>}
       {!result.correct && (
         <Text style={styles.feedbackHint}>This one will come back later in a different form.</Text>
@@ -523,6 +526,7 @@ const styles = StyleSheet.create({
   feedbackGood: { backgroundColor: C.accentMuted },
   feedbackBad: { backgroundColor: C.errorMuted },
   feedbackTitle: { fontSize: 16, fontFamily: FONT.bold, color: C.text },
+  feedbackXp: { fontSize: 14, fontFamily: FONT.bold, color: C.greenLabel },
   feedbackLabel: { ...LABEL, color: C.textSub, marginBottom: 4 },
   feedbackText: { fontSize: 14, lineHeight: 21, fontFamily: FONT.regular, color: C.textBody },
   feedbackHint: { fontSize: 13, fontFamily: FONT.medium, color: C.textSub },

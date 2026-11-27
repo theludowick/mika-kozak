@@ -4,11 +4,19 @@ import { Touchable } from '../../components/ui/Touchable';
 import { Button } from '../../components/ui/Button';
 import { C, FONT, LABEL } from '../../constants/theme';
 import { SourceLink } from './TrainSessionScreen';
-import type { Area, SessionSummary, TrainHome } from '../../services/trainingService';
+import type {
+  Achievement,
+  Area,
+  LevelInfo,
+  SessionResult,
+  StreakInfo,
+  TrainHome,
+} from '../../services/trainingService';
 
-// The Train tab around a session: home (today's training, knowledge by area,
-// free practice) and the Mission complete summary. XP, levels and the weekly
-// streak arrive in Phase 4.
+// The Train tab around a session: home (level, weekly streak, today's
+// training, knowledge by area, free practice, achievements) and the Mission
+// complete summary. XP and streak rules live server-side in
+// supabase/functions/_shared/engagement.ts.
 
 export function TrainHomeScreen({
   firstName,
@@ -53,6 +61,10 @@ export function TrainHomeScreen({
         </View>
       ) : (
         <>
+          {home!.progress && home!.streak && (
+            <ProgressCard progress={home!.progress} streak={home!.streak} />
+          )}
+
           <View style={[styles.card, styles.hero]}>
             <Text style={styles.heroEyebrow}>
               {open ? 'In progress' : doneToday ? 'Done for today ✓' : 'Today’s training'}
@@ -111,19 +123,90 @@ export function TrainHomeScreen({
               </View>
             );
           })}
+
+          {!!home!.achievements?.length && (
+            <>
+              <Text style={styles.section}>Achievements</Text>
+              <View style={styles.badgeGrid}>
+                {home!.achievements.map((a) => (
+                  <Badge key={a.code} achievement={a} locked={!a.unlockedAt} />
+                ))}
+              </View>
+            </>
+          )}
         </>
       )}
     </ScrollView>
   );
 }
 
+/** Level, XP to the next level, and this week's sessions toward the goal. */
+function ProgressCard({ progress, streak }: { progress: LevelInfo; streak: StreakInfo }) {
+  const span = progress.nextLevelXp - progress.levelXp;
+  const fraction = span > 0 ? (progress.xp - progress.levelXp) / span : 1;
+  const left = Math.max(0, streak.goal - streak.thisWeek);
+  const nudge =
+    left === 0
+      ? 'Weekly goal met ✓'
+      : streak.atRisk
+        ? `${left} more session${left === 1 ? '' : 's'} this week to save your streak`
+        : `${left} more session${left === 1 ? '' : 's'} to hit this week’s goal`;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.areaRow}>
+        <Text style={styles.cardTitle}>
+          Level {progress.level} · {progress.title}
+        </Text>
+        <Text style={styles.areaMeta}>{progress.xp} XP</Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${Math.min(1, fraction) * 100}%` }]} />
+      </View>
+      <Text style={styles.hint}>
+        {progress.nextLevelXp - progress.xp} XP to level {progress.level + 1}
+      </Text>
+
+      <View style={[styles.areaRow, styles.streakRow]}>
+        <View style={styles.dots}>
+          {Array.from({ length: streak.goal }, (_, i) => (
+            <View key={i} style={[styles.dot, i < streak.thisWeek && styles.dotOn]} />
+          ))}
+          <Text style={styles.streakText}>{nudge}</Text>
+        </View>
+        {streak.current > 0 && (
+          <Text style={styles.areaMeta}>
+            🔥 {streak.current} week{streak.current === 1 ? '' : 's'}
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Badge({ achievement, locked }: { achievement: Achievement; locked: boolean }) {
+  return (
+    <View
+      style={[styles.badge, locked && styles.badgeLocked]}
+      accessibilityLabel={`${achievement.name}${locked ? ' (locked)' : ''}: ${achievement.description}`}
+    >
+      <Text style={styles.badgeIcon}>{achievement.icon}</Text>
+      <Text style={styles.badgeName}>{achievement.name}</Text>
+      <Text style={styles.badgeText}>{achievement.description}</Text>
+    </View>
+  );
+}
+
 export function MissionCompleteScreen({
-  summary,
+  result,
   onDone,
 }: {
-  summary: SessionSummary;
+  result: SessionResult;
   onDone: () => void;
 }) {
+  const { summary, progress, streak, unlocked } = result;
+  const earned = summary.rewards?.xpEarned ?? 0;
+  const levelledUp = !!progress && progress.level > result.levelBefore;
   const stats = [
     { label: 'New facts', value: summary.learned },
     { label: 'Reviewed', value: summary.reviewed },
@@ -137,6 +220,41 @@ export function MissionCompleteScreen({
       <Text style={styles.title}>
         {summary.correct} of {summary.answered} correct
       </Text>
+
+      {progress && streak && (
+        <View style={[styles.card, styles.hero]}>
+          <Text style={styles.heroEyebrow}>{levelledUp ? 'Level up!' : 'XP earned'}</Text>
+          <Text style={styles.heroTitle}>
+            {levelledUp
+              ? `Level ${progress.level} · ${progress.title}`
+              : earned > 0
+                ? `+${earned} XP`
+                : 'No new XP this time'}
+          </Text>
+          <Text style={styles.heroText}>
+            {levelledUp && earned > 0 ? `+${earned} XP · ` : ''}
+            {progress.nextLevelXp - progress.xp} XP to level {progress.level + 1}
+          </Text>
+          <Text style={styles.heroText}>
+            {summary.rewards?.credited
+              ? `Session ${streak.thisWeek} of ${streak.goal} this week${streak.thisWeek >= streak.goal ? ' — weekly goal met ✓' : ''}`
+              : streak.creditedToday
+                ? 'Today already counts toward your weekly goal'
+                : 'Answer at least 5 questions for a session to count toward your weekly goal'}
+          </Text>
+        </View>
+      )}
+
+      {!!unlocked?.length && (
+        <>
+          <Text style={styles.section}>Unlocked</Text>
+          <View style={styles.badgeGrid}>
+            {unlocked.map((a) => (
+              <Badge key={a.code} achievement={a} locked={false} />
+            ))}
+          </View>
+        </>
+      )}
 
       {stats.length > 0 && (
         <View style={styles.statRow}>
@@ -221,4 +339,30 @@ const styles = StyleSheet.create({
   missed: { gap: 2, paddingTop: 6, borderTopWidth: 1, borderTopColor: C.border },
   hint: { fontSize: 13, fontFamily: FONT.medium, color: C.textSub },
   next: { fontSize: 14, fontFamily: FONT.medium, color: C.textSub, marginVertical: 8 },
+  streakRow: { alignItems: 'center', marginTop: 4 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: C.track },
+  dotOn: { backgroundColor: C.gold },
+  streakText: {
+    fontSize: 13,
+    fontFamily: FONT.medium,
+    color: C.textBody,
+    marginLeft: 4,
+    flexShrink: 1,
+  },
+  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  badge: {
+    flexGrow: 1,
+    flexBasis: 140,
+    backgroundColor: C.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 12,
+    gap: 2,
+  },
+  badgeLocked: { opacity: 0.45 },
+  badgeIcon: { fontSize: 22 },
+  badgeName: { fontSize: 14, fontFamily: FONT.bold, color: C.text },
+  badgeText: { fontSize: 12, lineHeight: 16, fontFamily: FONT.regular, color: C.textSub },
 });

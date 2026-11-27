@@ -1,18 +1,23 @@
-// Training sessions for staff — the Train tab's only backend (042).
+// Training sessions for staff — the Train tab's only backend (042, 043).
 //
-//   home      knowledge by area, what's due, today's session if one is open
+//   home      knowledge by area, what's due, today's session if one is open,
+//             plus level, weekly streak and achievements
 //   start     resumes today's open session, or plans a new one (~8 activities)
 //             and returns its items WITHOUT answers
 //   answer    grades one item server-side, updates the unit's FSRS memory
-//             state and records the attempt (apply_answer, one transaction,
-//             idempotent), then returns the correct answer + explanation
-//   complete  closes the session and returns its summary
+//             state and records the attempt with its XP (apply_answer, one
+//             transaction, idempotent), then returns the correct answer +
+//             explanation
+//   complete  closes the session, awards the daily XP, streak credit and any
+//             achievements (finish_session, one transaction) and returns its
+//             summary
 //
 // Answer keys never leave this function before an item is answered: they're
 // stored on the session row, which clients can't read. Option order is
 // shuffled per session, so keys are kept in delivered terms (indices).
 //
-// Planning and grading rules live in _shared/learning.ts (unit-tested).
+// Planning and grading rules live in _shared/learning.ts, XP/levels/streak/
+// achievement rules in _shared/engagement.ts (both unit-tested).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createEmptyCard, fsrs, generatorParameters, type Card } from 'npm:ts-fsrs@5.4.2';
 import { AccessError, resolveCaller } from '../_shared/access.ts';
@@ -33,6 +38,16 @@ import {
   type PlanItem,
   type UnitCandidate,
 } from '../_shared/learning.ts';
+import {
+  ACHIEVEMENTS,
+  answerXp,
+  ENGAGEMENT_RULES_VERSION,
+  isSubstantive,
+  levelFor,
+  newAchievements,
+  weeklyStreak,
+  XP,
+} from '../_shared/engagement.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_PUBLISHABLE_KEY = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
@@ -242,14 +257,26 @@ async function loadKnowledge(userId: string): Promise<KnowledgeRow[]> {
 
 // ── home ─────────────────────────────────────────────────────────────────────
 
-async function home(companyId: string, userId: string, body: RequestBody): Promise<Response> {
-  const location = body.location ?? '';
-  const position = body.position ?? 'all';
-  const now = new Date();
-  const [{ units, byUnit }, knowledge, today] = await Promise.all([
+interface AreaStats {
+  area: Area;
+  label: string;
+  total: number;
+  assessed: number;
+  known: number;
+  recall: number | null;
+}
+
+/** Coverage and recall per area over the units this person trains on. */
+async function areaStats(
+  companyId: string,
+  userId: string,
+  location: string,
+  position: string,
+  now: Date,
+): Promise<{ areas: AreaStats[]; dueNow: number }> {
+  const [{ units, byUnit }, knowledge] = await Promise.all([
     loadCandidates(companyId, location, position),
     loadKnowledge(userId),
-    localDate(companyId, location, now),
   ]);
   const known = new Map(knowledge.map((k) => [k.unit_id, k]));
 
@@ -274,6 +301,91 @@ async function home(companyId: string, userId: string, body: RequestBody): Promi
     areas.set(area, a);
   }
 
+  return {
+    areas: (Object.keys(AREA_LABELS) as Area[])
+      .filter((key) => areas.has(key))
+      .map((key) => {
+        const a = areas.get(key)!;
+        return {
+          area: key,
+          label: AREA_LABELS[key],
+          total: a.total,
+          assessed: a.assessed,
+          known: a.known,
+          // Mean recall over what's been assessed; unassessed units are shown
+          // as coverage, never counted as known.
+          recall: a.assessed ? a.recallSum / a.assessed : null,
+        };
+      }),
+    dueNow,
+  };
+}
+
+/** XP total, level, weekly streak and unlocked achievements for this company. */
+async function loadEngagement(companyId: string, userId: string, today: string) {
+  const [xpRows, credits, unlocks] = await Promise.all([
+    fetchAll<{ delta: number; rule_key: string }>((from, to) =>
+      admin
+        .from('xp_ledger')
+        .select('delta, rule_key')
+        .eq('user_id', userId)
+        .eq('company_id', companyId)
+        .range(from, to),
+    ),
+    fetchAll<{ local_date: string }>((from, to) =>
+      admin
+        .from('streak_credits')
+        .select('local_date')
+        .eq('user_id', userId)
+        .eq('company_id', companyId)
+        .range(from, to),
+    ),
+    fetchAll<{ code: string; unlocked_at: string }>((from, to) =>
+      admin
+        .from('achievement_unlocks')
+        .select('code, unlocked_at')
+        .eq('user_id', userId)
+        .eq('company_id', companyId)
+        .range(from, to),
+    ),
+  ]);
+  const ruleCounts = new Map<string, number>();
+  for (const r of xpRows) ruleCounts.set(r.rule_key, (ruleCounts.get(r.rule_key) ?? 0) + 1);
+  const xp = xpRows.reduce((sum, r) => sum + r.delta, 0);
+  const creditDates = credits.map((c) => c.local_date);
+  return {
+    xp,
+    ruleCounts,
+    creditDates,
+    creditedToday: creditDates.includes(today),
+    streak: weeklyStreak(creditDates, today),
+    unlocked: new Map(unlocks.map((u) => [u.code, u.unlocked_at])),
+  };
+}
+
+/** What the app shows for the streak (history trimmed to recent weeks). */
+function streakView(streak: ReturnType<typeof weeklyStreak>, creditedToday: boolean) {
+  return {
+    current: streak.current,
+    best: streak.best,
+    goal: streak.goal,
+    thisWeek: streak.thisWeek,
+    atRisk: streak.atRisk,
+    creditedToday,
+    recent: streak.history.slice(-6),
+  };
+}
+
+async function home(companyId: string, userId: string, body: RequestBody): Promise<Response> {
+  const location = body.location ?? '';
+  const position = body.position ?? 'all';
+  const now = new Date();
+  const today = await localDate(companyId, location, now);
+  const [{ areas, dueNow }, engagement] = await Promise.all([
+    areaStats(companyId, userId, location, position, now),
+    loadEngagement(companyId, userId, today),
+  ]);
+
   const { data: sessions } = await admin
     .from('training_sessions')
     .select('id, mode, status, items')
@@ -294,24 +406,16 @@ async function home(companyId: string, userId: string, body: RequestBody): Promi
   }
 
   return json({
-    areas: (Object.keys(AREA_LABELS) as Area[])
-      .filter((key) => areas.has(key))
-      .map((key) => {
-        const a = areas.get(key)!;
-        return {
-          area: key,
-          label: AREA_LABELS[key],
-          total: a.total,
-          assessed: a.assessed,
-          known: a.known,
-          // Mean recall over what's been assessed; unassessed units are shown
-          // as coverage, never counted as known.
-          recall: a.assessed ? a.recallSum / a.assessed : null,
-        };
-      }),
+    areas,
     dueNow,
     completedToday: rows.filter((s) => s.status === 'completed').length,
     openSession: open ? { id: open.id, ...openProgress } : null,
+    progress: levelFor(engagement.xp),
+    streak: streakView(engagement.streak, engagement.creditedToday),
+    achievements: ACHIEVEMENTS.map((a) => ({
+      ...a,
+      unlockedAt: engagement.unlocked.get(a.code) ?? null,
+    })),
   });
 }
 
@@ -819,7 +923,7 @@ async function answer(companyId: string, userId: string, body: RequestBody): Pro
   const now = new Date();
   const { data: row } = await admin
     .from('employee_knowledge')
-    .select('card, state')
+    .select('card, state, due, last_reviewed_at')
     .eq('user_id', userId)
     .eq('unit_id', stored.unitId)
     .maybeSingle();
@@ -833,8 +937,17 @@ async function answer(companyId: string, userId: string, body: RequestBody): Pro
     readingChars: stored.readingChars,
   });
   const next = scheduler.next(card, now, rating).card;
+  const award = answerXp({
+    correct: result.correct,
+    role: item.role,
+    isNew: !row,
+    wasDue: !!row && Date.parse(row.due as string) <= now.getTime(),
+    daysSinceLast: row?.last_reviewed_at
+      ? (now.getTime() - Date.parse(row.last_reviewed_at as string)) / 86_400_000
+      : null,
+  });
 
-  const { error } = await admin.rpc('apply_answer', {
+  const { data: applied, error } = await admin.rpc('apply_answer', {
     p_attempt: {
       company_id: companyId,
       user_id: userId,
@@ -857,24 +970,73 @@ async function answer(companyId: string, userId: string, body: RequestBody): Pro
       reps: next.reps,
       lapses: next.lapses,
     },
+    p_xp: award
+      ? { delta: award.xp, rule_key: award.rule, rule_version: ENGAGEMENT_RULES_VERSION }
+      : null,
   });
   if (error) return json({ error: error.message }, 500);
-  return json(result);
+  // false: a concurrent retry recorded this item first (and paid its XP).
+  return json({ ...result, xp: applied ? (award?.xp ?? 0) : 0 });
 }
 
 // ── complete ─────────────────────────────────────────────────────────────────
+
+/** Mission complete: the summary plus level, streak and what this session unlocked. */
+async function completionView(
+  companyId: string,
+  userId: string,
+  location: string,
+  summary: SessionSummary,
+): Promise<Response> {
+  const engagement = await loadEngagement(
+    companyId,
+    userId,
+    await localDate(companyId, location, new Date()),
+  );
+  const rewards = summary.rewards;
+  return json({
+    summary,
+    progress: levelFor(engagement.xp),
+    levelBefore: levelFor(rewards?.xpBefore ?? engagement.xp).level,
+    streak: streakView(engagement.streak, engagement.creditedToday),
+    unlocked: ACHIEVEMENTS.filter((a) => rewards?.unlocked.includes(a.code)),
+  });
+}
+
+interface SessionSummary {
+  questions: number;
+  answered: number;
+  correct: number;
+  lessons: number;
+  learned: number;
+  reviewed: number;
+  weakFixed: number;
+  challengeSolved: number;
+  missed: { prompt: string; source: SourceRef }[];
+  dueSoon: number;
+  rewards?: {
+    xpEarned: number;
+    xpBefore: number;
+    /** This session earned today's streak credit. */
+    credited: boolean;
+    unlocked: string[];
+  };
+}
 
 async function complete(companyId: string, userId: string, body: RequestBody): Promise<Response> {
   if (!body.sessionId) return json({ error: 'sessionId is required' }, 400);
   const { data: session } = await admin
     .from('training_sessions')
-    .select('id, user_id, company_id, status, items, summary')
+    .select('id, user_id, company_id, status, mode, location, position, items, summary')
     .eq('id', body.sessionId)
     .maybeSingle();
   if (!session || session.user_id !== userId || session.company_id !== companyId) {
     return json({ error: 'Session not found' }, 404);
   }
-  if (session.status === 'completed' && session.summary) return json({ summary: session.summary });
+  const location = session.location as string;
+  if (session.status === 'completed' && session.summary) {
+    return completionView(companyId, userId, location, session.summary as SessionSummary);
+  }
 
   const items = session.items as DeliveredItem[];
   const { data: attempts } = await admin
@@ -892,13 +1054,23 @@ async function complete(companyId: string, userId: string, body: RequestBody): P
     .filter((i): i is Extract<DeliveredItem, { kind: 'question' }> => i?.kind === 'question')
     .map((i) => ({ prompt: i.prompt, source: i.source }));
 
-  const { count: dueSoon } = await admin
-    .from('employee_knowledge')
-    .select('unit_id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .lte('due', new Date(Date.now() + 24 * 3600 * 1000).toISOString());
+  const now = new Date();
+  const today = await localDate(companyId, location, now);
+  const dailyKey = `daily:${userId}:${companyId}:${today}`;
+  const [{ count: dueSoon }, before, { areas }, { data: sessionXp }, { data: dailyPaid }] =
+    await Promise.all([
+      admin
+        .from('employee_knowledge')
+        .select('unit_id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .lte('due', new Date(now.getTime() + 24 * 3600 * 1000).toISOString()),
+      loadEngagement(companyId, userId, today),
+      areaStats(companyId, userId, location, session.position as string, now),
+      admin.from('xp_ledger').select('delta').eq('session_id', session.id),
+      admin.from('xp_ledger').select('id').eq('award_key', dailyKey).maybeSingle(),
+    ]);
 
-  const summary = {
+  const base = {
     questions: items.filter((i) => i.kind === 'question').length,
     answered: rows.length,
     correct: rows.filter((a) => a.is_correct).length,
@@ -910,18 +1082,80 @@ async function complete(companyId: string, userId: string, body: RequestBody): P
     missed,
     dueSoon: dueSoon ?? 0,
   };
-  await admin
-    .from('training_sessions')
-    .update({ status: 'completed', completed_at: new Date().toISOString(), summary })
-    .eq('id', session.id);
-  await admin.from('learning_events').insert({
-    company_id: companyId,
-    user_id: userId,
-    session_id: session.id,
-    type: 'session_complete',
-    data: summary,
+
+  // Today's training pays a once-a-day bonus; any substantive session (free
+  // practice too) earns the day's streak credit.
+  const substantive = isSubstantive(base);
+  const daily = substantive && session.mode === 'today' && !dailyPaid ? XP.daily_session : 0;
+  const answerXpTotal = (sessionXp ?? []).reduce((sum, r) => sum + (r.delta as number), 0);
+  const xpAfter = before.xp + daily;
+  const streakAfter = weeklyStreak(
+    substantive ? [...before.creditDates, today] : before.creditDates,
+    today,
+  );
+  const unlocked = newAchievements(
+    {
+      level: levelFor(xpAfter).level,
+      streak: streakAfter,
+      reviewsCorrect: before.ruleCounts.get('review') ?? 0,
+      weakMastered: before.ruleCounts.get('weak_mastered') ?? 0,
+      session: base,
+      areas: Object.fromEntries(
+        areas.map((a) => [
+          a.area,
+          { coverage: a.total ? a.assessed / a.total : 0, recall: a.recall },
+        ]),
+      ),
+    },
+    before.unlocked.keys(),
+  );
+  const summary: SessionSummary = {
+    ...base,
+    rewards: {
+      xpEarned: answerXpTotal + daily,
+      xpBefore: before.xp - answerXpTotal,
+      credited: substantive && !before.creditedToday,
+      unlocked,
+    },
+  };
+
+  const { data: finished, error } = await admin.rpc('finish_session', {
+    p_session_id: session.id,
+    p_summary: summary,
+    p_awards: daily
+      ? [
+          {
+            delta: daily,
+            rule_key: 'daily_session',
+            rule_version: ENGAGEMENT_RULES_VERSION,
+            award_key: dailyKey,
+          },
+        ]
+      : [],
+    p_credit: substantive ? { local_date: today, rule_version: ENGAGEMENT_RULES_VERSION } : null,
+    p_unlocks: unlocked.map((code) => ({
+      code,
+      rule_version: ENGAGEMENT_RULES_VERSION,
+      evidence: {
+        level: levelFor(xpAfter).level,
+        streak: streakAfter.current,
+        weeksMet: streakAfter.weeksMet,
+        session: { questions: base.questions, answered: base.answered, correct: base.correct },
+      },
+    })),
   });
-  return json({ summary });
+  if (error) return json({ error: error.message }, 500);
+  if (!finished) {
+    // Completed by a concurrent request; show what that one recorded.
+    const { data: done } = await admin
+      .from('training_sessions')
+      .select('summary')
+      .eq('id', session.id)
+      .maybeSingle();
+    if (!done?.summary) return json({ error: 'Session is no longer active' }, 409);
+    return completionView(companyId, userId, location, done.summary as SessionSummary);
+  }
+  return completionView(companyId, userId, location, summary);
 }
 
 // ── Entry ────────────────────────────────────────────────────────────────────

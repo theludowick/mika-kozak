@@ -17,21 +17,12 @@ import { useMenuItems } from '../../services/menuService';
 import { resolveField } from '../../types/menu';
 import { blocksToPlainText } from '../../utils/blocksToText';
 import { useSopsForLocation } from '../../services/sopService';
-import { useLatestQuizAttempt } from '../../services/quizService';
-import { useQuizOfDayStatus, type QuizOfDayStatus } from '../../services/quizOfDayService';
-import {
-  useUserStats,
-  useDailyQuests,
-  type UserStats,
-  type DailyQuest,
-} from '../../services/gamificationService';
+import { useTrainHome, type TrainHome } from '../../services/trainingService';
 import { useChatMutation, type ChatReference, type ChatImage } from '../../services/chatService';
 import { loadChatHistory, saveChatHistory } from '../../services/chatHistoryStorage';
-import { TOPIC_LIST } from '../../constants/topics';
 import { Touchable } from '../../components/ui/Touchable';
 import { ImageWithFallback } from '../../components/ui/ImageWithFallback';
 import { ImageLightbox } from '../../components/ui/ImageLightbox';
-import { ProgressBar } from '../../components/ui/ProgressBar';
 import { renderSvgIcon, type IconSpec } from '../../components/ui/Icon';
 import { C, FONT, LABEL } from '../../constants/theme';
 import type { MenuItem, LocationCode } from '../../types/menu';
@@ -64,12 +55,6 @@ const SEND_ICON: IconSpec = { viewBox: '0 0 24 24', d: ['M2.01 21L23 12 2.01 3 2
 function pickRandom<T>(arr: T[] | undefined): T | null {
   if (!arr || arr.length === 0) return null;
   return arr[Math.floor(Math.random() * arr.length)] ?? null;
-}
-
-function topicLabel(topics: string[]): string {
-  if (topics.length === 0 || topics.length === TOPIC_LIST.length) return 'All Topics';
-  if (topics.length === 1) return topics[0]!;
-  return `${topics.length} topics`;
 }
 
 export function HomeScreen() {
@@ -105,10 +90,8 @@ export function HomeScreen() {
 
   const { data: menuItems } = useMenuItems();
   const { data: sops } = useSopsForLocation(location, position);
-  const { data: latestAttempt } = useLatestQuizAttempt(user?.id);
-  const { data: qotdStatus } = useQuizOfDayStatus(user?.id);
-  const { data: userStats } = useUserStats(user?.id);
-  const { data: dailyQuests } = useDailyQuests(user?.id);
+  // Same data as the Train tab's home, so both always agree.
+  const { data: train } = useTrainHome(location, position);
 
   const funFactItem = useMemo(() => {
     const candidates = (menuItems ?? []).filter(
@@ -172,10 +155,7 @@ export function HomeScreen() {
           {...askProps}
           messages={messages}
           location={location}
-          latestAttempt={latestAttempt}
-          qotdStatus={qotdStatus}
-          userStats={userStats}
-          dailyQuests={dailyQuests}
+          train={train}
           funFactItem={funFactItem}
           featuredSop={featuredSop}
           onOpenQuiz={() => router.push('/(tabs)/quiz?mode=qotd' as never)}
@@ -186,10 +166,7 @@ export function HomeScreen() {
         <MobileHome
           {...askProps}
           messages={messages}
-          latestAttempt={latestAttempt}
-          qotdStatus={qotdStatus}
-          userStats={userStats}
-          dailyQuests={dailyQuests}
+          train={train}
           onOpenQuiz={() => router.push('/(tabs)/quiz?mode=qotd' as never)}
           onOpenMenuItem={(id) => router.push(`/menu/${id}`)}
           onOpenSop={(id) => router.push(`/sop/${id}` as never)}
@@ -357,79 +334,65 @@ function ChatThread({
   );
 }
 
-function QuizOfDayCard({
+function TrainingCard({
   onPress,
-  status,
+  train,
   style,
 }: {
   onPress: () => void;
-  status: QuizOfDayStatus | null | undefined;
+  train: TrainHome | undefined;
   style?: object;
 }) {
+  const open = train?.openSession;
   return (
     <Touchable style={[styles.quizDayCard, style]} onPress={onPress}>
-      <Text style={styles.quizDayLabel}>QUIZ OF THE DAY</Text>
+      <Text style={styles.quizDayLabel}>TODAY’S TRAINING</Text>
       <Text style={styles.quizDayTitle}>
-        {status?.completed
-          ? `✓ Completed — ${Math.round(status.score ?? 0)}%`
-          : 'Take Today’s Quiz'}
+        {open
+          ? `Continue — ${open.answered} of ${open.total}`
+          : (train?.completedToday ?? 0) > 0
+            ? '✓ Done for today'
+            : 'Start today’s training'}
       </Text>
       <Text style={styles.quizDayArrow}>→</Text>
     </Touchable>
   );
 }
 
-function StreakCard({ stats, style }: { stats: UserStats | null | undefined; style?: object }) {
+function LevelCard({ train, style }: { train: TrainHome | undefined; style?: object }) {
+  const progress = train?.progress;
   return (
     <View style={[styles.lastScoreCard, style]}>
-      <Text style={styles.lastScoreLabel}>STREAK</Text>
-      {stats && stats.effectiveCurrentStreak > 0 ? (
+      <Text style={styles.lastScoreLabel}>LEVEL</Text>
+      {progress ? (
         <Text style={styles.lastScoreValue}>
-          🔥 {stats.effectiveCurrentStreak}-day <Text style={styles.lastScoreDot}>·</Text>{' '}
-          {stats.totalPoints} coins
+          {progress.level} <Text style={styles.lastScoreDot}>·</Text> {progress.xp} XP
         </Text>
       ) : (
-        <Text style={styles.lastScoreEmpty}>Start a streak today</Text>
+        <Text style={styles.lastScoreEmpty}>Start training to earn XP</Text>
       )}
+      {progress && <Text style={styles.lastScoreEmpty}>{progress.title}</Text>}
     </View>
   );
 }
 
-function DailyQuestsCard({ quests, style }: { quests: DailyQuest[] | undefined; style?: object }) {
-  if (!quests || quests.length === 0) return null;
-  return (
-    <View style={[styles.sideCard, style]}>
-      <Text style={styles.sideCardLabel}>DAILY QUESTS</Text>
-      {quests.map((q) => (
-        <View key={q.code} style={styles.questRow}>
-          <Text style={styles.questName}>
-            {q.completed ? '✓ ' : ''}
-            {q.name}
-          </Text>
-          <ProgressBar current={q.progress} total={q.target} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function LastScoreCard({
-  attempt,
-  style,
-}: {
-  attempt: { score: number; filters: { topics: string[] } } | null | undefined;
-  style?: object;
-}) {
+function StreakCard({ train, style }: { train: TrainHome | undefined; style?: object }) {
+  const streak = train?.streak;
   return (
     <View style={[styles.lastScoreCard, style]}>
-      <Text style={styles.lastScoreLabel}>LAST QUIZ SCORE</Text>
-      {attempt ? (
+      <Text style={styles.lastScoreLabel}>WEEKLY STREAK</Text>
+      {streak ? (
         <Text style={styles.lastScoreValue}>
-          {Math.round(attempt.score)}% <Text style={styles.lastScoreDot}>·</Text>{' '}
-          {topicLabel(attempt.filters.topics)}
+          {streak.thisWeek} of {streak.goal} this week
+          {streak.current > 0 && (
+            <>
+              {' '}
+              <Text style={styles.lastScoreDot}>·</Text> 🔥 {streak.current}-week
+            </>
+          )}
         </Text>
       ) : (
-        <Text style={styles.lastScoreEmpty}>Take your first quiz</Text>
+        <Text style={styles.lastScoreEmpty}>Train 3 times a week to start a streak</Text>
       )}
     </View>
   );
@@ -450,19 +413,13 @@ function MobileHome({
   onSend,
   isSending,
   messages,
-  latestAttempt,
-  qotdStatus,
-  userStats,
-  dailyQuests,
+  train,
   onOpenQuiz,
   onOpenMenuItem,
   onOpenSop,
 }: AskProps & {
   messages: ChatMessage[];
-  latestAttempt: { score: number; filters: { topics: string[] } } | null | undefined;
-  qotdStatus: QuizOfDayStatus | null | undefined;
-  userStats: UserStats | null | undefined;
-  dailyQuests: DailyQuest[] | undefined;
+  train: TrainHome | undefined;
   onOpenQuiz: () => void;
   onOpenMenuItem: (id: string) => void;
   onOpenSop: (id: string) => void;
@@ -496,11 +453,10 @@ function MobileHome({
       )}
 
       <View style={styles.mobileTileRow}>
-        <QuizOfDayCard onPress={onOpenQuiz} status={qotdStatus} style={styles.mobileTile} />
-        <LastScoreCard attempt={latestAttempt} style={styles.mobileTile} />
+        <TrainingCard onPress={onOpenQuiz} train={train} style={styles.mobileTile} />
+        <LevelCard train={train} style={styles.mobileTile} />
       </View>
-      <StreakCard stats={userStats} style={styles.mobileFullCard} />
-      <DailyQuestsCard quests={dailyQuests} style={styles.mobileFullCard} />
+      <StreakCard train={train} style={styles.mobileFullCard} />
       <ChatInputBar
         value={chatInput}
         onChangeText={setChatInput}
@@ -520,10 +476,7 @@ function DesktopDashboard({
   isSending,
   messages,
   location,
-  latestAttempt,
-  qotdStatus,
-  userStats,
-  dailyQuests,
+  train,
   funFactItem,
   featuredSop,
   onOpenQuiz,
@@ -532,10 +485,7 @@ function DesktopDashboard({
 }: AskProps & {
   messages: ChatMessage[];
   location: LocationCode;
-  latestAttempt: { score: number; filters: { topics: string[] } } | null | undefined;
-  qotdStatus: QuizOfDayStatus | null | undefined;
-  userStats: UserStats | null | undefined;
-  dailyQuests: DailyQuest[] | undefined;
+  train: TrainHome | undefined;
   funFactItem: MenuItem | null;
   featuredSop: SopListItem | null;
   onOpenQuiz: () => void;
@@ -579,10 +529,9 @@ function DesktopDashboard({
         </View>
 
         <View style={styles.desktopSidebar}>
-          <QuizOfDayCard onPress={onOpenQuiz} status={qotdStatus} />
-          <LastScoreCard attempt={latestAttempt} />
-          <StreakCard stats={userStats} />
-          <DailyQuestsCard quests={dailyQuests} />
+          <TrainingCard onPress={onOpenQuiz} train={train} />
+          <LevelCard train={train} />
+          <StreakCard train={train} />
 
           <View style={styles.sideCard}>
             <Text style={styles.sideCardLabel}>FUN FACT</Text>
@@ -796,7 +745,4 @@ const styles = StyleSheet.create({
   sideCardBody: { fontSize: 13.5, color: C.textBody, fontFamily: FONT.medium, lineHeight: 19 },
   sideCardFooter: { fontSize: 11.5, color: C.primary, fontFamily: FONT.semiBold, marginTop: 8 },
   sideCardEmpty: { fontSize: 13, color: C.textMuted, fontFamily: FONT.regular },
-
-  questRow: { marginTop: 4 },
-  questName: { fontSize: 13, color: C.textBody, fontFamily: FONT.medium, marginBottom: 6 },
 });

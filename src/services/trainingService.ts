@@ -58,6 +58,8 @@ export interface AnswerResult {
   answerKey: AnswerKey;
   explanation: string;
   response: AnswerResponse;
+  /** XP this answer earned (absent on answers restored from a resumed session). */
+  xp?: number;
 }
 
 export interface TrainSession {
@@ -76,11 +78,56 @@ export interface AreaStats {
   recall: number | null;
 }
 
+export interface LevelInfo {
+  xp: number;
+  level: number;
+  title: string;
+  /** XP at the start of this level and of the next. */
+  levelXp: number;
+  nextLevelXp: number;
+}
+
+export interface StreakInfo {
+  /** Consecutive weeks the weekly goal was met. */
+  current: number;
+  best: number;
+  goal: number;
+  thisWeek: number;
+  /** Last week was missed; meeting this week's goal recovers it. */
+  atRisk: boolean;
+  creditedToday: boolean;
+  recent: {
+    week: string;
+    credits: number;
+    state: 'met' | 'missed' | 'recovered' | 'in_progress';
+  }[];
+}
+
+export interface Achievement {
+  code: string;
+  name: string;
+  description: string;
+  icon: string;
+}
+
 export interface TrainHome {
   areas: AreaStats[];
   dueNow: number;
   completedToday: number;
   openSession: { id: string; answered: number; total: number } | null;
+  // Optional so an older deployed training function can't break the screen.
+  progress?: LevelInfo;
+  streak?: StreakInfo;
+  achievements?: (Achievement & { unlockedAt: string | null })[];
+}
+
+export interface SessionResult {
+  summary: SessionSummary;
+  // Optional for the same reason as on TrainHome.
+  progress?: LevelInfo;
+  levelBefore: number;
+  streak?: StreakInfo;
+  unlocked?: Achievement[];
 }
 
 export interface SessionSummary {
@@ -94,6 +141,7 @@ export interface SessionSummary {
   challengeSolved: number;
   missed: { prompt: string; source: SourceRef }[];
   dueSoon: number;
+  rewards?: { xpEarned: number; xpBefore: number; credited: boolean; unlocked: string[] };
 }
 
 async function invoke<T>(body: Record<string, unknown>): Promise<T> {
@@ -144,9 +192,6 @@ export function submitAnswer(input: {
   });
 }
 
-export function completeSession(
-  companyId: string,
-  sessionId: string,
-): Promise<{ summary: SessionSummary }> {
+export function completeSession(companyId: string, sessionId: string): Promise<SessionResult> {
   return invoke({ action: 'complete', companyId, sessionId });
 }

@@ -2,7 +2,7 @@
 
 The Quiz section is being rebuilt as an adaptive **Training Center** in 5 phases. The full approved plan is in `~/.claude/plans/1-sorry-bad-explanation-cuddly-squid.md`.
 
-**State:** Phases 1, 2, 2b and **3** are built. Phases 1–2b are on `main` (`a0a3aab`). Phase 3 is committed on branch `phase3-train`, but **not yet merged or pushed**, so Netlify still serves the empty Quiz tab until that happens. Migration 042 and the `training` function are already live. **Phase 4 (engagement) is next.**
+**State:** Phases 1, 2, 2b and **3** are built, and **Phase 4a** (XP, levels, weekly streak, achievements) too. Phases 1–2b are on `main` (`a0a3aab`). Phase 3 is committed on branch `phase3-train` (`cc0087b`). Phase 4a is on the same branch but **not committed yet**. Nothing has been merged or pushed, so Netlify still serves the empty Quiz tab. Migrations 042 and 043 and the `training` function are already live. **Next: Phase 4b** (notifications, weekly challenges, professional ranks).
 
 ---
 
@@ -120,16 +120,49 @@ Test data was deleted afterwards.
 
 **Phase 3 leftovers:**
 - **Old quiz code:** remove `src/features/quiz/*` (hub, useQuizSession, quizOfDaySeed, streamFeed…), `quizService`, `missedQuestionsService`, `quizOfDayService` and the old admin modals.
-- **Home cards:** Home's quiz cards (`src/features/home`) still show the old daily-quiz and coin data. Point them at `training` `home`.
+- ~~Home cards~~: done in Phase 4a. Home now shows Today's training, Level and Weekly streak from `useTrainHome`.
 - **Report a problem:** no "report a problem" button in the player yet.
 
 ### 3. Phase 4 — Engagement
-- **XP:** an `xp_ledger` with unique award keys and versioned `engagement_rules`.
-- **Levels:** `floor(sqrt(xp/50)) + 1`, with the existing fun rank names as level titles. Coins convert to XP 1:1.
-- **Weekly streak:** 3 sessions per week, with one recovery allowed per 8 weeks.
-- **Achievements:** 8 at launch.
+
+**4a BUILT 2026-11-27 (live on the backend, app code uncommitted):**
+- **Migration 043**, `engagement`:
+  - `xp_ledger`: append-only, `award_key` UNIQUE;
+  - `streak_credits`: one per local day;
+  - `achievement_unlocks`.
+  - `apply_answer(p_attempt, p_knowledge, p_xp)` now writes the answer's XP in the same transaction.
+  - New `finish_session(...)` closes the session and writes the daily XP, the streak credit and unlocks atomically.
+  - The two users' coins were converted 1:1 (`coins_conversion` rows: 700 and 80).
+- **Rules in `_shared/engagement.ts`** (tested in `__tests__/engagement.test.ts`, `ENGAGEMENT_RULES_VERSION = 1`):
+  - **Answer XP, highest rule only:** new +10, due review +15, weak spot recalled after ≥1 day +25, challenge +30. Nothing for wrong answers or for facts that aren't new or due.
+  - **Today's training:** +20 once a day.
+  - **Levels:** `floor(sqrt(xp/50)) + 1`, one title per 3 levels.
+  - **Weekly streak:** derived from the credits. 3 per week, weeks start Monday, a session counts when it has ≥5 answers (or all of a shorter one), and one recovery is allowed per 8 weeks.
+  - **Achievements:** 8, with definitions in code.
+- **`training`:**
+  - `home` adds `progress`, `streak` and `achievements`;
+  - `answer` returns `xp`;
+  - `complete` returns `{summary (with rewards), progress, levelBefore, streak, unlocked}`.
+- **App:**
+  - Train home has a Level/XP/weekly-dots card and the achievements grid;
+  - feedback shows "+N XP";
+  - Mission complete shows XP, level-up, streak credit and unlocks;
+  - the Home tab cards now read `useTrainHome`;
+  - the new fields are optional in the types, so a mismatched deploy can't crash the screen.
+- **Verified on prod:**
+  - answer XP;
+  - a duplicate answer pays nothing;
+  - the daily +20;
+  - a double `complete` pays once;
+  - the streak credit.
+  - The test data was removed afterwards.
+- **Not yet seen on screen:** Mission complete and "+XP" feedback.
+
+**4b still to do:**
 - **Weekly challenges:** generated from each person's actual gaps.
-- **Notifications:** `expo-notifications` push for app users (9:00–20:00 in the location's timezone, max 1/day) and an in-app banner for web users. Native builds go through EAS.
+- **Professional ranks:** Beginner → Expert eligibility from coverage plus recall.
+- **Notifications:** `expo-notifications` push for app users (9:00–20:00 in the location's timezone, max 1/day) and an in-app banner for web users (the Train home nudge line covers part of this). Native builds go through EAS, and it needs the user's decisions.
+- **Retire the old gamification tables** (`points_ledger`, `user_stats`, quests, old `achievements`) together with the old quiz code.
 
 ### 4. Phase 5 — Managers
 - Training assignments with a default 7-day deadline.
