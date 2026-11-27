@@ -251,7 +251,7 @@ async function main() {
   console.log(`✔   Parsed ${quizQuestions.length} quiz questions (${allQuizQuestions.length - quizQuestions.length} duplicates removed)`);
 
   console.log('\n📤  Inserting menu items…');
-  await upsertChunked('menu_items', menuItems, 'csv_id');
+  await upsertChunked('menu_items', menuItems, 'company_id,csv_id');
   console.log('✔   Menu items done');
 
   console.log('\n📤  Inserting quiz questions…');
