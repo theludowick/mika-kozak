@@ -23,6 +23,7 @@ import { Button } from '../../components/ui/Button';
 import { ImageWithFallback } from '../../components/ui/ImageWithFallback';
 import { C, FONT } from '../../constants/theme';
 import { gradeOpenAnswer } from '../../services/openAnswerGrading';
+import { isDelayedRevealEligible, shouldDelayReveal } from '../training/deliveryPolicy';
 
 
 interface QuizQuestionScreenProps {
@@ -55,16 +56,36 @@ function MultipleChoiceView({
   onAnswer,
   onSkip,
   onNext,
+  revealSeed,
 }: {
   question: MultipleChoiceQuestion;
   answerState: AnswerState;
   onAnswer: (indices: number[]) => void;
   onSkip: () => void;
   onNext: () => void;
+  /** Per-session seed for which questions start with options hidden. */
+  revealSeed: string;
 }) {
   const isMulti = question.format === 'CM';
   const isPictureQuestion = !isMulti && question.options.every((o) => !!o.imageUrl);
   const [pendingMulti, setPendingMulti] = useState<Set<number>>(new Set());
+
+  // Delayed reveal (deliveryPolicy): for ~1/3 of single-answer questions that
+  // stand on their own, show only the question until the employee taps. Only
+  // what's on screen changes — answering and scoring are untouched. Photo,
+  // multi-select, "choose the incorrect" and spot-the-mistake questions need
+  // their options to make sense, so they always show them.
+  const isPhotoSource = question.sourceType === 'menu_photo'
+    || question.sourceType === 'menu_photo_pick'
+    || question.sourceType === 'menu_match';
+  const revealEligible = question.format === 'CS'
+    && !isPictureQuestion
+    && !isPhotoSource
+    && !question.passage
+    && isDelayedRevealEligible(question.sourceType === 'menu_guest' ? 'scenario' : 'single', question.question);
+  const [optionsShown, setOptionsShown] = useState(
+    () => !(revealEligible && shouldDelayReveal(`${question.sourceType}:${question.id}`, revealSeed)),
+  );
 
   const isAnswered = answerState.status === 'answered_mc' || answerState.status === 'skipped';
   const answered = answerState.status === 'answered_mc' ? answerState : null;
@@ -144,6 +165,16 @@ function MultipleChoiceView({
             </Touchable>
           ))}
         </View>
+      ) : !optionsShown && !isAnswered ? (
+        <Touchable
+          style={styles.revealButton}
+          onPress={() => setOptionsShown(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Show answer options"
+        >
+          <Text style={styles.revealTitle}>Think of your answer first</Text>
+          <Text style={styles.revealAction}>Show answer options</Text>
+        </Touchable>
       ) : (
       <View style={styles.optionsContainer}>
         {question.options.map((opt, i) => (
@@ -505,6 +536,9 @@ export function QuizQuestionScreen({
   badge,
 }: QuizQuestionScreenProps) {
   const [showExitModal, setShowExitModal] = useState(false);
+  // One seed per Quiz screen visit: a session keeps its hidden-options picks;
+  // the next session hides a different third.
+  const [revealSeed] = useState(() => String(Date.now()));
 
   const pctCorrect = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
 
@@ -621,6 +655,7 @@ export function QuizQuestionScreen({
             onAnswer={onAnswerMC}
             onSkip={onSkip}
             onNext={onNext}
+            revealSeed={revealSeed}
           />
         )}
       </View>
@@ -652,6 +687,19 @@ export function QuizQuestionScreen({
 }
 
 const styles = StyleSheet.create({
+  revealButton: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: C.borderBright,
+    borderRadius: 14,
+    paddingVertical: 22,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: C.surface,
+  },
+  revealTitle: { fontSize: 14, fontFamily: FONT.medium, color: C.textSub },
+  revealAction: { fontSize: 16, fontFamily: FONT.bold, color: C.primary },
   scroll: { flex: 1 },
   content: { padding: 16, paddingBottom: 48, maxWidth: 820, width: '100%', alignSelf: 'center' },
 

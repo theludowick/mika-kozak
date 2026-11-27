@@ -10,6 +10,7 @@ import type {
   QuestionSource,
 } from '../types/quiz';
 import { isDbQuestionSource, SPOT_THE_MISTAKE_PREFIX } from '../types/quiz';
+import { isDeliverableLegacyFormat } from '../features/training/deliveryPolicy';
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -37,6 +38,13 @@ interface SourceRow {
 // see supabase/migrations/009_sop_tables.sql) — empty wrong_options means
 // open-answer, non-empty means single-select MC. menu_item_questions and
 // general_questions always carry a real format, used as-is.
+// Open-answer and spot-the-mistake questions are no longer delivered
+// (deliveryPolicy) — including any old ones still marked active here.
+function isDeliverable(q: ParsedQuestion): boolean {
+  // Spot-the-mistake questions (a passage to find the error in) are retired too.
+  return isDeliverableLegacyFormat(q.format) && !('passage' in q && q.passage);
+}
+
 export function parseSourceRow(row: SourceRow, sourceType: DbQuestionSource): ParsedQuestion {
   const wrongOptions = row.wrong_options ?? [];
   const format: StoredQuestionFormat = (row.format as StoredQuestionFormat | null) ?? (wrongOptions.length > 0 ? 'CS' : 'OA');
@@ -107,7 +115,7 @@ async function fetchSopQuizQuestions(location: string, position: string): Promis
     .in('sop_version_id', versionIds)
     .eq('status', 'active');
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => parseSourceRow(row, 'sop'));
+  return (data ?? []).map((row) => parseSourceRow(row, 'sop')).filter(isDeliverable);
 }
 
 // ── Menu-item-sourced questions ──────────────────────────────────────────────
@@ -119,7 +127,7 @@ async function fetchMenuItemQuizQuestions(location: string): Promise<ParsedQuest
     .eq('status', 'active')
     .contains('locations', [location]);
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => parseSourceRow(row, 'menu_item'));
+  return (data ?? []).map((row) => parseSourceRow(row, 'menu_item')).filter(isDeliverable);
 }
 
 // ── Standalone questions ─────────────────────────────────────────────────────
@@ -140,7 +148,8 @@ async function fetchGeneralQuizQuestions(location: string, position: string): Pr
       const positions = (row.positions as string[] | null) ?? [];
       return positions.length === 0 || positions.includes(position);
     })
-    .map((row) => parseSourceRow(row, 'general'));
+    .map((row) => parseSourceRow(row, 'general'))
+    .filter(isDeliverable);
 }
 
 // ── Fetch specific questions by id (used by missed-questions practice) ──────
@@ -165,7 +174,7 @@ async function fetchQuestionsForSource(
     .in('id', ids)
     .returns<SourceRow[]>();
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => parseSourceRow(row, sourceType));
+  return (data ?? []).map((row) => parseSourceRow(row, sourceType)).filter(isDeliverable);
 }
 
 // Generated (live-built menu photo) refs are skipped — there's no row to

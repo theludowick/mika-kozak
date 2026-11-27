@@ -41,6 +41,7 @@ import {
   useAllSops,
 } from '../../services/sopService';
 import { useAuth } from '../auth/AuthContext';
+import { refreshTrainingContent } from '../../services/trainingContentService';
 import { useLocation } from '../../contexts/LocationContext';
 import type { BnBlock, BnInlineNode, BnInlineStyle } from '../../types/sop';
 import { C, FONT } from '../../constants/theme';
@@ -168,6 +169,20 @@ export function SopViewerScreen({
   const pendingSaveRef = useRef<BnBlock[] | null>(null);
 
   const updateContentMut = useUpdateSopContent();
+  // SOP versions saved during this visit. Auto-save fires every few seconds
+  // while typing, so training content is refreshed once, on leaving.
+  const editedVersionsRef = useRef<Set<string>>(new Set());
+  const { company: activeCompany } = useAuth();
+  useEffect(() => {
+    const edited = editedVersionsRef.current;
+    return () => {
+      if (!activeCompany || edited.size === 0) return;
+      void refreshTrainingContent(
+        activeCompany.id,
+        [...edited].map((id) => ({ type: 'sop' as const, id })),
+      ).catch(() => {});
+    };
+  }, [activeCompany]);
 
   useEffect(() => {
     if (version) {
@@ -201,6 +216,7 @@ export function SopViewerScreen({
     setSavingState('saving');
     try {
       await updateContentMut.mutateAsync({ versionId: resolvedVersionId, content: blocks });
+      editedVersionsRef.current.add(resolvedVersionId);
       setSavingState('saved');
       setTimeout(() => setSavingState('idle'), 2000);
     } catch (e) {

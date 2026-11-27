@@ -21,6 +21,8 @@ import type {
   LocationCode,
 } from '../../types/menu';
 import { useCompanyLocations } from '../company/useCompanyLocations';
+import { useAuth } from '../auth/AuthContext';
+import { refreshTrainingContent } from '../../services/trainingContentService';
 import type { BnBlock } from '../../types/sop';
 import { PhotoCarousel } from './components/PhotoCarousel';
 import { FieldEditor } from './components/FieldEditor';
@@ -369,6 +371,7 @@ export function AdminEditPanel({
   const queryClient = useQueryClient();
   const { data: categoryData } = useCategories();
   const { codes: allLocations, nameOf } = useCompanyLocations();
+  const { company } = useAuth();
 
   // Presence-based edit lock (migration 027) — AdminEditPanel is inherently
   // admin-only, so this always attempts to acquire on mount.
@@ -459,6 +462,8 @@ export function AdminEditPanel({
         relatedIds,
       });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
+      // Regenerates this dish's training content if it was generated before and its text changed.
+      if (company) void refreshTrainingContent(company.id, [{ type: 'menu_item', id: item.id }]).catch(() => {});
       setSaving(false);
       onSave();
     } catch (e) {

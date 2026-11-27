@@ -11,6 +11,7 @@ import { PositionManagementModal } from './PositionManagementModal';
 import { ReportedIssuesModal } from './ReportedIssuesModal';
 import { PeopleModal } from '../people/PeopleModal';
 import { CompaniesModal } from '../people/CompaniesModal';
+import { TrainingContentModal } from '../trainingContent/TrainingContentModal';
 import { useUnresolvedIssueCount } from '../../services/reportedIssuesService';
 import { showAppAlert } from '../../components/ui/AppAlert';
 import { C, FONT } from '../../constants/theme';
@@ -72,6 +73,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
   const [showReportedIssues, setShowReportedIssues]     = useState(false);
   const [showPeople, setShowPeople]                     = useState(false);
   const [showCompanies, setShowCompanies]               = useState(false);
+  const [showTrainingContent, setShowTrainingContent]   = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -258,6 +260,11 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
                   )}
                 </View>
 
+                <SectionHeader label="TRAINING" />
+                <View style={styles.card}>
+                  <SettingsRow label="Training content" onPress={() => setShowTrainingContent(true)} />
+                </View>
+
                 <SectionHeader label="POSITIONS" />
                 <View style={styles.card}>
                   <SettingsRow label="Manage Positions" onPress={() => setShowPositionSettings(true)} />
@@ -294,6 +301,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
       />
       <PeopleModal visible={showPeople} onClose={() => setShowPeople(false)} />
       <CompaniesModal visible={showCompanies} onClose={() => setShowCompanies(false)} />
+      <TrainingContentModal visible={showTrainingContent} onClose={() => setShowTrainingContent(false)} />
       <ReportedIssuesModal
         visible={showReportedIssues}
         onClose={() => setShowReportedIssues(false)}

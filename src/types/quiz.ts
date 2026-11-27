@@ -87,7 +87,7 @@ export interface BaseQuestion {
   passage?: string;
 }
 
-/** Marker on stored question text for spot-the-mistake rows — must match supabase/functions/_shared/generateQuestions.ts. */
+/** Marker on stored question text for spot-the-mistake rows (retired format; such rows are no longer delivered). */
 export const SPOT_THE_MISTAKE_PREFIX = 'Spot the mistake: ';
 
 export interface MultipleChoiceQuestion extends BaseQuestion {
