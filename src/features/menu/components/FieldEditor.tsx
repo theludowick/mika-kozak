@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { View, Text, StyleSheet, Modal, Dimensions } from 'react-native';
 import { Touchable } from '../../../components/ui/Touchable';
 import type { LocationCode, MenuItemFields, MenuItemOverrides } from '../../../types/menu';
-import { ALL_LOCATIONS, LOCATION_NAMES } from '../../../types/menu';
+import { useCompanyLocations } from '../../company/useCompanyLocations';
 import { LocationMultiSelect } from './LocationMultiSelect';
 import { BlockFieldEditor } from './BlockFieldEditor';
 import { showAppAlert } from '../../../components/ui/AppAlert';
@@ -17,7 +17,7 @@ interface OverrideGroup {
 
 function buildGroups(overrides: MenuItemOverrides, field: keyof MenuItemFields): OverrideGroup[] {
   const groups: { key: string; value: BnBlock[]; locations: LocationCode[] }[] = [];
-  for (const loc of ALL_LOCATIONS) {
+  for (const loc of Object.keys(overrides)) {
     const val = overrides[loc]?.[field];
     if (val === undefined || val.length === 0) continue;
     const key = JSON.stringify(val);
@@ -36,7 +36,7 @@ function applyOverride(
   oldLocs: LocationCode[],
 ): MenuItemOverrides {
   const result: MenuItemOverrides = {};
-  for (const loc of ALL_LOCATIONS) {
+  for (const loc of new Set([...Object.keys(overrides), ...newLocs])) {
     const existing = { ...(overrides[loc] ?? {}) };
     if (oldLocs.includes(loc)) delete existing[field];
     if (newLocs.includes(loc) && value.length > 0) existing[field] = value;
@@ -51,7 +51,7 @@ function removeOverride(
   locsToRemove: LocationCode[],
 ): MenuItemOverrides {
   const result: MenuItemOverrides = {};
-  for (const loc of ALL_LOCATIONS) {
+  for (const loc of Object.keys(overrides)) {
     const existing = { ...(overrides[loc] ?? {}) };
     if (locsToRemove.includes(loc)) delete existing[field];
     if (Object.keys(existing).length > 0) result[loc] = existing;
@@ -84,6 +84,7 @@ export function FieldEditor({
   onChangeOverrides,
   selectedLocation,
 }: FieldEditorProps) {
+  const { codes: companyLocationCodes, nameOf } = useCompanyLocations();
   const groups = buildGroups(overrides, field);
   const [form, setForm] = useState<InlineOverrideForm | null>(null);
   const [formSession, setFormSession] = useState(0);
@@ -140,7 +141,7 @@ export function FieldEditor({
   };
 
   // Locations that already have an override for this field
-  const locationsWithOverride = ALL_LOCATIONS.filter(
+  const locationsWithOverride = companyLocationCodes.filter(
     (loc) => overrides[loc]?.[field] !== undefined,
   );
   // When adding: all overridden locs are disabled
@@ -187,7 +188,7 @@ export function FieldEditor({
       {selectedLocationHasOverride && selectedLocation && (
         <View style={styles.overrideNotice}>
           <Text style={styles.overrideNoticeText}>
-            ⚑ {LOCATION_NAMES[selectedLocation]} has a custom override — editing the base text below
+            ⚑ {nameOf(selectedLocation)} has a custom override — editing the base text below
             won't affect what that location displays
           </Text>
         </View>
@@ -207,7 +208,7 @@ export function FieldEditor({
             <View style={styles.groupLocs}>
               {g.locations.map((l) => (
                 <View key={l} style={styles.locBadge}>
-                  <Text style={styles.locBadgeText}>{LOCATION_NAMES[l]}</Text>
+                  <Text style={styles.locBadgeText}>{nameOf(l)}</Text>
                 </View>
               ))}
             </View>

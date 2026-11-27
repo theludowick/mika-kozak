@@ -18,7 +18,7 @@ import {
   type SopVersionWithAssignments,
 } from '../../services/sopService';
 import { usePositions } from '../../services/positionService';
-import { ALL_LOCATIONS, LOCATION_NAMES } from '../../types/menu';
+import { useCompanyLocations } from '../company/useCompanyLocations';
 import type { LocationCode } from '../../types/menu';
 import { Button } from '../../components/ui/Button';
 import { showAppAlert } from '../../components/ui/AppAlert';
@@ -36,6 +36,7 @@ export function SopVersionsScreen({ sopId, sopTitle, sopCategoryId }: SopVersion
   const router = useRouter();
   const { data: versions = [], isLoading } = useSopVersionsWithAssignments(sopId);
   const { data: allPositions = [] } = usePositions();
+  const { nameOf } = useCompanyLocations();
   const { data: categories = [] } = useSopCategories();
 
   const createVersion    = useCreateSopVersion();
@@ -153,7 +154,7 @@ export function SopVersionsScreen({ sopId, sopTitle, sopCategoryId }: SopVersion
   const accessSummary = (assignments: Array<{ location: string; position: string }>): string => {
     const byLocation = new Map<string, string[]>();
     for (const a of assignments) {
-      const locLabel = LOCATION_NAMES[a.location as LocationCode] ?? a.location;
+      const locLabel = nameOf(a.location);
       const posLabel = getPositionName(a.position, a.location);
       const positions = byLocation.get(locLabel) ?? [];
       positions.push(posLabel);
@@ -427,6 +428,7 @@ function AssignAccessPopover({
   version, anchor, allVersions, allPositions, onClose, onSave,
 }: AssignAccessPopoverProps) {
   const { width: screenW, height: screenH } = useWindowDimensions();
+  const { codes: allLocations, nameOf } = useCompanyLocations();
 
   // Build initial set from current assignments
   const [selected, setSelected] = useState<Set<string>>(
@@ -503,7 +505,7 @@ function AssignAccessPopover({
         <View style={[styles.accessPopover, positionStyle, { width: POPOVER_WIDTH, maxHeight }]}>
           <Text style={styles.accessPopoverTitle} numberOfLines={1}>Manage access</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
-            {ALL_LOCATIONS.map((loc) => {
+            {allLocations.map((loc) => {
               const allKey = `${loc}:all`;
               const allSelected = selected.has(allKey);
               const allBlocked = isKeyBlocked(loc, 'all');
@@ -519,7 +521,7 @@ function AssignAccessPopover({
                       {allSelected && <Text style={styles.checkboxSmallMark}>✓</Text>}
                     </View>
                     <Text style={[styles.accessLocLabel, allBlocked && styles.accessTextBlocked]}>
-                      {LOCATION_NAMES[loc as LocationCode]} — All positions
+                      {nameOf(loc)} — All positions
                     </Text>
                   </Touchable>
                   {allPositions.filter((p) => p.location === loc).map((pos) => {

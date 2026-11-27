@@ -20,7 +20,7 @@ import type {
   MenuItemPhoto,
   LocationCode,
 } from '../../types/menu';
-import { ALL_LOCATIONS, LOCATION_NAMES } from '../../types/menu';
+import { useCompanyLocations } from '../company/useCompanyLocations';
 import type { BnBlock } from '../../types/sop';
 import { PhotoCarousel } from './components/PhotoCarousel';
 import { FieldEditor } from './components/FieldEditor';
@@ -368,6 +368,7 @@ export function AdminEditPanel({
 }: AdminEditPanelProps) {
   const queryClient = useQueryClient();
   const { data: categoryData } = useCategories();
+  const { codes: allLocations, nameOf } = useCompanyLocations();
 
   // Presence-based edit lock (migration 027) — AdminEditPanel is inherently
   // admin-only, so this always attempts to acquire on mount.
@@ -380,7 +381,7 @@ export function AdminEditPanel({
   const [fields, setFields] = useState<MenuItemFields>({ ...item.fields });
   const [overrides, setOverrides] = useState<MenuItemOverrides>({ ...item.overrides });
   const [itemLocations, setItemLocations] = useState<LocationCode[]>(
-    item.locations.length === 0 ? [...ALL_LOCATIONS] : [...item.locations],
+    item.locations.length === 0 ? [...allLocations] : [...item.locations],
   );
   const [relatedIds, setRelatedIds] = useState<string[]>([...item.relatedIds]);
   const [saving, setSaving] = useState(false);
@@ -417,7 +418,7 @@ export function AdminEditPanel({
 
   // ── Unsaved-changes detection ─────────────────────────────────────────────
   const hasUnsavedChanges = useCallback((): boolean => {
-    const origLocs = item.locations.length === 0 ? [...ALL_LOCATIONS] : [...item.locations];
+    const origLocs = item.locations.length === 0 ? [...allLocations] : [...item.locations];
     return (
       name !== item.name ||
       category !== item.category ||
@@ -447,7 +448,7 @@ export function AdminEditPanel({
     }
     setSaving(true);
     try {
-      const locationsToSave = itemLocations.length === ALL_LOCATIONS.length ? [] : itemLocations;
+      const locationsToSave = itemLocations.length === allLocations.length ? [] : itemLocations;
       await updateMenuItem(item.id, {
         name: name.trim(),
         category: category.trim(),
@@ -906,7 +907,7 @@ export function AdminEditPanel({
       {itemLocations.length > 0 && !itemLocations.includes(selectedLocation) && (
         <View style={styles.locationWarning}>
           <Text style={styles.locationWarningText}>
-            ⚠ This item is not available at {LOCATION_NAMES[selectedLocation]}
+            ⚠ This item is not available at {nameOf(selectedLocation)}
           </Text>
         </View>
       )}

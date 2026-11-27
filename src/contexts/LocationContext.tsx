@@ -9,9 +9,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import type { LocationCode } from '../types/menu';
-import { ALL_LOCATIONS, LOCATION_NAMES } from '../types/menu';
 import type { UserLocationAssignment, DbPosition } from '../types/profile';
 import { useAuth } from '../features/auth/AuthContext';
+import { useCompanyLocations } from '../features/company/useCompanyLocations';
 import { QUERY_KEYS } from '../constants/queryKeys';
 import { C, FONT } from '../constants/theme';
 
@@ -81,6 +81,7 @@ function usePositionsQuery(enabled: boolean) {
 
 export function LocationProvider({ children }: { children: React.ReactNode }) {
   const { session, isAdmin, user } = useAuth();
+  const { codes: locationCodes, isLoading: locationsLoading } = useCompanyLocations();
   const { data: assignments = [], isLoading: assignmentsLoading } = useAssignmentsQuery(user?.id);
   const { data: allPositions = [] } = usePositionsQuery(!!session);
 
@@ -132,13 +133,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   if (!storageLoaded) return null;
 
   // Still loading assignments after login
-  if (session && assignmentsLoading) return null;
+  if (session && (assignmentsLoading || locationsLoading)) return null;
 
   // Not signed in: render children (auth will redirect)
   if (!session) {
     return (
       <LocationContext.Provider value={{
-        location: 'GT', position: '', isAll: false,
+        location: '', position: '', isAll: false,
         userAssignments: [], allPositions,
         setLocationPosition,
       }}>
@@ -149,8 +150,11 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   // ── Admin ────────────────────────────────────────────────────────────────────
   if (isAdmin) {
-    // Default: first location, all positions
-    const lp: SavedLP = savedLP ?? { location: 'GT', position: 'all' };
+    // Default: the company's first location, all positions. A saved pick from
+    // another company (super-admin switched) falls back the same way.
+    const lp: SavedLP = savedLP && locationCodes.includes(savedLP.location)
+      ? savedLP
+      : { location: locationCodes[0] ?? '', position: 'all' };
     return (
       <LocationContext.Provider value={{
         location: lp.location,
@@ -242,6 +246,8 @@ function LocationPickerFirstRun({
   getPositionName: (code: string, loc?: LocationCode) => string;
   onSelect: (location: LocationCode, position: string) => void;
 }) {
+  const { company } = useAuth();
+  const { nameOf } = useCompanyLocations();
   const [level, setLevel] = useState<'location' | 'position'>('location');
   const [selectedLoc, setSelectedLoc] = useState<LocationCode | null>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -279,7 +285,7 @@ function LocationPickerFirstRun({
       <View style={styles.firstRunCard}>
         {level === 'location' ? (
           <>
-            <Text style={styles.firstRunTitle}>Welcome to Kozak Training Hub</Text>
+            <Text style={styles.firstRunTitle}>Welcome to {company?.name ?? 'Mika'}</Text>
             <Text style={styles.firstRunSub}>Choose your location</Text>
             <View style={styles.firstRunOptions}>
               {locations.map((loc) => {
@@ -291,7 +297,7 @@ function LocationPickerFirstRun({
                     onPress={() => handleLocationPress(loc)}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.firstRunName}>{LOCATION_NAMES[loc]}</Text>
+                    <Text style={styles.firstRunName}>{nameOf(loc)}</Text>
                     {positions.length > 1 && <Text style={styles.firstRunChevron}>›</Text>}
                   </Touchable>
                 );
@@ -303,7 +309,7 @@ function LocationPickerFirstRun({
             <Touchable onPress={() => { setLevel('location'); setSelectedLoc(null); }} style={styles.backBtn}>
               <Text style={styles.backBtnText}>‹ Back</Text>
             </Touchable>
-            <Text style={styles.firstRunTitle}>{LOCATION_NAMES[selectedLoc!]}</Text>
+            <Text style={styles.firstRunTitle}>{nameOf(selectedLoc!)}</Text>
             <Text style={styles.firstRunSub}>Choose your position</Text>
             <View style={styles.firstRunOptions}>
               {positionsAtLoc.map((pos) => (
@@ -330,6 +336,7 @@ export function LocationHeaderButton({ variant = 'default' }: { variant?: 'defau
   const onDark = variant === 'onDark';
   const { location, position, userAssignments, allPositions, setLocationPosition } = useLocation();
   const { isAdmin } = useAuth();
+  const { codes: companyLocationCodes, nameOf } = useCompanyLocations();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState<'location' | 'position'>('location');
   const [pendingLoc, setPendingLoc] = useState<LocationCode | null>(null);
@@ -351,8 +358,6 @@ export function LocationHeaderButton({ variant = 'default' }: { variant?: 'defau
     return map;
   }, [userAssignments]);
 
-  // For admin: show all locations
-  const adminLocations = ALL_LOCATIONS;
 
   // For admin: 'All Positions' first, then this location's own positions
   // For staff: positions at a location come from their assignments
@@ -366,7 +371,7 @@ export function LocationHeaderButton({ variant = 'default' }: { variant?: 'defau
     return locationMap.get(loc) ?? [];
   }, [isAdmin, locationMap, allPositions]);
 
-  const locationsToShow: LocationCode[] = isAdmin ? adminLocations : [...locationMap.keys()];
+  const locationsToShow: LocationCode[] = isAdmin ? companyLocationCodes : [...locationMap.keys()];
 
   const handleOpenModal = () => {
     setLevel('location');
@@ -392,8 +397,8 @@ export function LocationHeaderButton({ variant = 'default' }: { variant?: 'defau
   };
 
   const buttonLabel = position
-    ? `${LOCATION_NAMES[location]} · ${getPositionName(position, location)}`
-    : LOCATION_NAMES[location];
+    ? `${nameOf(location)} · ${getPositionName(position, location)}`
+    : nameOf(location);
 
   const positionsAtPending = pendingLoc ? getPositionsAtLoc(pendingLoc) : [];
 
@@ -438,7 +443,7 @@ export function LocationHeaderButton({ variant = 'default' }: { variant?: 'defau
                           styles.modalOptionName,
                           isActive && hasSingle && styles.modalOptionNameActive,
                         ]}>
-                          {LOCATION_NAMES[loc]}
+                          {nameOf(loc)}
                         </Text>
                         {hasSingle && isActive && <Text style={styles.modalCheck}>✓</Text>}
                         {!hasSingle && <Text style={styles.modalChevron}>›</Text>}
@@ -456,7 +461,7 @@ export function LocationHeaderButton({ variant = 'default' }: { variant?: 'defau
                 >
                   <Text style={styles.modalBackLinkText}>‹ Back</Text>
                 </Touchable>
-                <Text style={styles.modalTitle}>{pendingLoc ? LOCATION_NAMES[pendingLoc] : ''}</Text>
+                <Text style={styles.modalTitle}>{pendingLoc ? nameOf(pendingLoc) : ''}</Text>
                 <ScrollView style={{ maxHeight: 360 }} bounces={false}>
                   {positionsAtPending.map((pos) => {
                     const isActive = pos === position && pendingLoc === location;

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Touchable } from '../../../components/ui/Touchable';
 import type { LocationCode } from '../../../types/menu';
-import { ALL_LOCATIONS, LOCATION_NAMES } from '../../../types/menu';
+import { useCompanyLocations } from '../../company/useCompanyLocations';
 import { C, FONT } from '../../../constants/theme';
 
 interface LocationMultiSelectProps {
@@ -20,6 +20,7 @@ export function LocationMultiSelect({
   showSelectAll = false,
   disabledLocations = [],
 }: LocationMultiSelectProps) {
+  const { codes: allLocations, nameOf } = useCompanyLocations();
   const toggle = (loc: LocationCode) => {
     if (disabledLocations.includes(loc)) return;
     if (selected.includes(loc)) {
@@ -29,20 +30,20 @@ export function LocationMultiSelect({
     }
   };
 
-  const allSelected = ALL_LOCATIONS.every((l) => selected.includes(l));
+  const allSelected = allLocations.every((l) => selected.includes(l));
 
   return (
     <View>
       <View style={styles.labelRow}>
         {label ? <Text style={styles.label}>{label}</Text> : <View />}
         {showSelectAll && (
-          <Touchable onPress={() => onChange(allSelected ? [] : [...ALL_LOCATIONS])}>
+          <Touchable onPress={() => onChange(allSelected ? [] : [...allLocations])}>
             <Text style={styles.selectAllBtn}>{allSelected ? 'Clear' : 'All'}</Text>
           </Touchable>
         )}
       </View>
       <View style={styles.row}>
-        {ALL_LOCATIONS.map((loc) => {
+        {allLocations.map((loc) => {
           const active   = selected.includes(loc);
           const disabled = disabledLocations.includes(loc);
           return (
@@ -56,7 +57,7 @@ export function LocationMultiSelect({
               accessibilityState={{ checked: active, disabled }}
             >
               <Text style={[styles.chipName, active && styles.chipNameActive, disabled && styles.chipNameDisabled]}>
-                {LOCATION_NAMES[loc]}
+                {nameOf(loc)}
               </Text>
             </Touchable>
           );

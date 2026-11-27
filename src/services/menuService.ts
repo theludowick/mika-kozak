@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { QUERY_KEYS } from '../constants/queryKeys';
 import type { MenuItem, MenuItemPhoto, MenuItemOverrides, LocationCode } from '../types/menu';
-import { ALL_LOCATIONS } from '../types/menu';
 import type { BnBlock } from '../types/sop';
 import { newId } from '../components/editor/BlockEditor';
 import { blocksToPlainText } from '../utils/blocksToText';
@@ -62,9 +61,7 @@ async function fetchMenuItems(location?: LocationCode): Promise<MenuItem[]> {
       .map((p) => ({
         id: p.id,
         imageUrl: p.image_url,
-        locations: (p.locations ?? []).filter((l): l is LocationCode =>
-          ALL_LOCATIONS.includes(l as LocationCode),
-        ),
+        locations: (p.locations ?? []) as LocationCode[],
         note: p.note,
         sortOrder: p.sort_order,
         width: p.width,
@@ -78,9 +75,7 @@ async function fetchMenuItems(location?: LocationCode): Promise<MenuItem[]> {
       name: row.name as string,
       category: (row.category as string | null) ?? '',
       subCategory: (row.sub_category as string | null) ?? '',
-      locations: ((row.locations as string[] | null) ?? []).filter((l): l is LocationCode =>
-        ALL_LOCATIONS.includes(l as LocationCode),
-      ),
+      locations: (row.locations as LocationCode[] | null) ?? [],
       imageUrl: photos[0]?.imageUrl ?? (row.image_url as string | null) ?? null,
       photos,
       ingredientsText: (row.ingredients_text as string | null) ?? '',

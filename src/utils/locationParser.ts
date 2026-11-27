@@ -1,15 +1,17 @@
 import type { LocationCode } from '../types/menu';
-import { ALL_LOCATIONS } from '../types/menu';
 import { splitDelimited } from './csvParser';
 
 /**
  * Parse a raw location string (possibly comma/semicolon-separated) into
- * an array of known LocationCode values.
+ * an array of the company's known location codes.
  *
  * Uses exact, case-insensitive matching against the known code list to avoid
  * partial matches — e.g. "NW" must not match "NEW" or some substring.
  */
-export function parseLocations(raw: string | undefined): LocationCode[] {
+export function parseLocations(
+  raw: string | undefined,
+  knownCodes: readonly LocationCode[],
+): LocationCode[] {
   if (!raw) return [];
 
   const tokens = splitDelimited(raw);
@@ -17,7 +19,7 @@ export function parseLocations(raw: string | undefined): LocationCode[] {
   const results: LocationCode[] = [];
   for (const token of tokens) {
     const upper = token.toUpperCase();
-    const match = ALL_LOCATIONS.find((code) => code === upper);
+    const match = knownCodes.find((code) => code.toUpperCase() === upper);
     if (match) results.push(match);
   }
   return results;

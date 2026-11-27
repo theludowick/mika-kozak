@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import type { LocationCode } from '../types/menu';
+import { useAuth } from '../features/auth/AuthContext';
 
 export interface ChatHistoryTurn {
   role: 'user' | 'assistant';
@@ -33,10 +34,11 @@ interface ChatResponse {
 }
 
 export function useChatMutation() {
+  const { company } = useAuth();
   return useMutation({
     mutationFn: async ({ question, location, position, history }: ChatRequest): Promise<ChatResponse> => {
       const { data, error } = await supabase.functions.invoke<ChatResponse>('chat', {
-        body: { question, location, position, history },
+        body: { question, location, position, history, companyId: company?.id },
       });
       if (error) throw new Error(error.message);
       if (!data) throw new Error('No response from chat');

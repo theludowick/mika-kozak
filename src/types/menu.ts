@@ -27,21 +27,11 @@ export type MenuRow = z.infer<typeof MenuRowSchema>;
 
 // ── Location types ──────────────────────────────────────────────────────────
 
-export type EateryLocationCode = 'VD' | 'NW';
-export type RestaurantLocationCode = 'LG' | 'GT' | 'NT';
-export type LocationCode = EateryLocationCode | RestaurantLocationCode;
-
-export const EATERY_LOCATIONS: EateryLocationCode[] = ['VD', 'NW'];
-export const RESTAURANT_LOCATIONS: RestaurantLocationCode[] = ['LG', 'GT', 'NT'];
-export const ALL_LOCATIONS: LocationCode[] = [...EATERY_LOCATIONS, ...RESTAURANT_LOCATIONS];
-
-export const LOCATION_NAMES: Record<LocationCode, string> = {
-  GT: 'Gastown',
-  NW: 'New West',
-  VD: 'Victoria Drive',
-  LG: 'Langley',
-  NT: 'North Vancouver',
-};
+/**
+ * A location's short code within its company (e.g. Kozak's 'GT'). Codes come
+ * from the `locations` table — list and name them with useCompanyLocations().
+ */
+export type LocationCode = string;
 
 // ── Photo ───────────────────────────────────────────────────────────────────
 

@@ -11,6 +11,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { blocksToText, extractHeaders, type BnBlock } from '../_shared/blocksToText.ts';
 import { generateQuestions } from '../_shared/generateQuestions.ts';
+import { AccessError, resolveCaller } from '../_shared/access.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_PUBLISHABLE_KEY = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
@@ -18,7 +19,6 @@ const SUPABASE_SECRET_KEY = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!).de
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
 
-const ALL_LOCATIONS = ['GT', 'NW', 'VD', 'LG', 'NT'];
 const MENU_FIELDS = [
   'ingredients',
   'description',
@@ -30,7 +30,7 @@ const MENU_FIELDS = [
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-company-id',
 };
 
 function json(body: unknown, status = 200): Response {
@@ -40,24 +40,25 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-async function requireAdmin(req: Request): Promise<Response | null> {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'Missing Authorization header' }, 401);
-  const callerClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await callerClient.auth.getUser();
-  if (userError || !userData.user) return json({ error: 'Invalid session' }, 401);
-  if (userData.user.app_metadata?.role !== 'admin') return json({ error: 'Admin only' }, 403);
-  return null;
+// Company admins only. Returns the company to generate within, or an error response.
+async function requireAdmin(req: Request, requestedCompanyId?: string): Promise<string | Response> {
+  try {
+    const caller = await resolveCaller(req, admin, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, requestedCompanyId);
+    if (!caller.isAdmin) return json({ error: 'Admin only' }, 403);
+    return caller.companyId;
+  } catch (e) {
+    if (e instanceof AccessError) return json({ error: e.message }, e.status);
+    throw e;
+  }
 }
 
 // ── Shared context: glossary + SOP catalog (for the get_sop_content tool) ───
 
-async function fetchGlossaryContext(): Promise<string> {
+async function fetchGlossaryContext(companyId: string): Promise<string> {
   const { data } = await admin
     .from('glossary_terms')
     .select('term, definition')
+    .eq('company_id', companyId)
     .eq('status', 'active');
   if (!data || data.length === 0) return '';
   return data.map((t) => `${t.term as string}: ${t.definition as string}`).join('\n');
@@ -69,10 +70,11 @@ interface SopCatalogEntry {
   headers: string[];
 }
 
-async function fetchSopCatalog(): Promise<SopCatalogEntry[]> {
+async function fetchSopCatalog(companyId: string): Promise<SopCatalogEntry[]> {
   const { data } = await admin
     .from('sops')
-    .select('title, sop_categories(name), sop_versions(headers, updated_at)');
+    .select('title, sop_categories(name), sop_versions(headers, updated_at)')
+    .eq('company_id', companyId);
   if (!data) return [];
   return data.map((row) => {
     const cat = row.sop_categories as { name: string } | { name: string }[] | null;
@@ -92,10 +94,10 @@ function catalogToText(catalog: SopCatalogEntry[]): string {
     .join('\n');
 }
 
-async function makeGetSopContent(): Promise<(title: string) => Promise<string>> {
+async function makeGetSopContent(companyId: string): Promise<(title: string) => Promise<string>> {
   return async (requestedTitle: string): Promise<string> => {
     const normalized = requestedTitle.trim().toLowerCase();
-    const { data: sops } = await admin.from('sops').select('id, title');
+    const { data: sops } = await admin.from('sops').select('id, title').eq('company_id', companyId);
     let match = (sops ?? []).find((s) => (s.title as string).trim().toLowerCase() === normalized);
     if (!match) {
       match = (sops ?? []).find((s) => {
@@ -116,10 +118,15 @@ async function makeGetSopContent(): Promise<(title: string) => Promise<string>> 
   };
 }
 
-async function proposeGlossaryTerm(term: string, definition: string): Promise<void> {
-  await admin
-    .from('glossary_terms')
-    .upsert({ term, definition, status: 'draft' }, { onConflict: 'term', ignoreDuplicates: true });
+function makeProposeGlossaryTerm(companyId: string) {
+  return async (term: string, definition: string): Promise<void> => {
+    await admin
+      .from('glossary_terms')
+      .upsert(
+        { term, definition, status: 'draft', company_id: companyId },
+        { onConflict: 'company_id,term', ignoreDuplicates: true },
+      );
+  };
 }
 
 // Shared by SOP content fetches and menu-item field resolution below —
@@ -163,8 +170,8 @@ interface MenuBucket {
   fields: Record<string, string>;
 }
 
-async function bucketMenuLocations(row: MenuItemRow): Promise<MenuBucket[]> {
-  const eligible = row.locations?.length ? row.locations : ALL_LOCATIONS;
+async function bucketMenuLocations(row: MenuItemRow, companyLocations: string[]): Promise<MenuBucket[]> {
+  const eligible = row.locations?.length ? row.locations : companyLocations;
   const fieldsByLoc = new Map(
     await Promise.all(
       eligible.map(async (loc): Promise<[string, Record<string, string>]> => {
@@ -201,14 +208,13 @@ interface RequestBody {
   sourceType?: 'sop' | 'menu_item';
   sourceId?: string;
   forceRegenerate?: boolean;
+  /** The app's active company; optional for callers in a single company. */
+  companyId?: string;
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS_HEADERS });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-
-  const denied = await requireAdmin(req);
-  if (denied) return denied;
 
   let body: RequestBody;
   try {
@@ -217,22 +223,27 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid JSON body' }, 400);
   }
 
+  const companyId = await requireAdmin(req, body.companyId);
+  if (companyId instanceof Response) return companyId;
+
   const { sourceType, sourceId, forceRegenerate } = body;
   if (sourceType !== 'sop' && sourceType !== 'menu_item')
     return json({ error: "sourceType must be 'sop' or 'menu_item'" }, 400);
   if (!sourceId) return json({ error: 'sourceId is required' }, 400);
 
-  const glossaryContext = await fetchGlossaryContext();
-  const catalog = await fetchSopCatalog();
+  const glossaryContext = await fetchGlossaryContext(companyId);
+  const catalog = await fetchSopCatalog(companyId);
   const sopCatalogContext = catalogToText(catalog);
-  const getSopContent = await makeGetSopContent();
+  const getSopContent = await makeGetSopContent(companyId);
+  const proposeGlossaryTerm = makeProposeGlossaryTerm(companyId);
 
   try {
     if (sourceType === 'sop') {
       const { data: version, error } = await admin
         .from('sop_versions')
-        .select('id, sop_id, content, content_hash, sops(title)')
+        .select('id, sop_id, content, content_hash, sops!inner(title, company_id)')
         .eq('id', sourceId)
+        .eq('sops.company_id', companyId)
         .single();
       if (error || !version) return json({ error: 'SOP version not found' }, 404);
 
@@ -289,10 +300,19 @@ Deno.serve(async (req) => {
       .from('menu_items')
       .select('*')
       .eq('id', sourceId)
+      .eq('company_id', companyId)
       .single();
     if (error || !item) return json({ error: 'Menu item not found' }, 404);
 
-    const buckets = await bucketMenuLocations(item as MenuItemRow);
+    const { data: locationRows } = await admin
+      .from('locations')
+      .select('code')
+      .eq('company_id', companyId)
+      .eq('is_active', true);
+    const buckets = await bucketMenuLocations(
+      item as MenuItemRow,
+      (locationRows ?? []).map((l) => l.code as string),
+    );
     const allInserted: unknown[] = [];
 
     for (const bucket of buckets) {

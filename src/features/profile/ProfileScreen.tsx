@@ -9,6 +9,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/AuthContext';
 import { PositionManagementModal } from './PositionManagementModal';
 import { ReportedIssuesModal } from './ReportedIssuesModal';
+import { PeopleModal } from '../people/PeopleModal';
+import { CompaniesModal } from '../people/CompaniesModal';
 import { useUnresolvedIssueCount } from '../../services/reportedIssuesService';
 import { showAppAlert } from '../../components/ui/AppAlert';
 import { C, FONT } from '../../constants/theme';
@@ -50,7 +52,7 @@ function SettingsRow({ label, onPress, danger = false, badge }: { label: string;
 }
 
 export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
-  const { user, fullName, isAdmin, signOut, refreshProfile } = useAuth();
+  const { user, fullName, isAdmin, isSuperAdmin, company, signOut, refreshProfile } = useAuth();
   const router = useRouter();
   const { data: unresolvedCount = 0 } = useUnresolvedIssueCount({ enabled: isAdmin });
 
@@ -68,6 +70,8 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
 
   const [showPositionSettings, setShowPositionSettings] = useState(false);
   const [showReportedIssues, setShowReportedIssues]     = useState(false);
+  const [showPeople, setShowPeople]                     = useState(false);
+  const [showCompanies, setShowCompanies]               = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -246,6 +250,14 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
             {/* Admin */}
             {isAdmin && (
               <>
+                <SectionHeader label="TEAM" />
+                <View style={styles.card}>
+                  <SettingsRow label={`People · ${company?.name ?? ''}`} onPress={() => setShowPeople(true)} />
+                  {isSuperAdmin && (
+                    <SettingsRow label="Companies" onPress={() => setShowCompanies(true)} />
+                  )}
+                </View>
+
                 <SectionHeader label="POSITIONS" />
                 <View style={styles.card}>
                   <SettingsRow label="Manage Positions" onPress={() => setShowPositionSettings(true)} />
@@ -280,6 +292,8 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
         visible={showPositionSettings}
         onClose={() => setShowPositionSettings(false)}
       />
+      <PeopleModal visible={showPeople} onClose={() => setShowPeople(false)} />
+      <CompaniesModal visible={showCompanies} onClose={() => setShowCompanies(false)} />
       <ReportedIssuesModal
         visible={showReportedIssues}
         onClose={() => setShowReportedIssues(false)}

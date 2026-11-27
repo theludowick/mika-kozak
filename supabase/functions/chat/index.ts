@@ -7,6 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { captionImage } from '../_shared/captionImage.ts';
 import { blocksToText, type BnBlock } from '../_shared/blocksToText.ts';
+import { AccessError, resolveCaller } from '../_shared/access.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_PUBLISHABLE_KEY = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
@@ -15,12 +16,9 @@ const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 
 const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
 
-const ALL_LOCATIONS = ['GT', 'NW', 'VD', 'LG', 'NT'] as const;
-type LocationCode = (typeof ALL_LOCATIONS)[number];
-
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-company-id',
 };
 
 function json(body: unknown, status = 200): Response {
@@ -41,6 +39,8 @@ interface ChatRequestBody {
   question: string;
   location: string;
   position: string;
+  /** The app's active company; optional for callers in a single company. */
+  companyId?: string;
   history?: ChatHistoryTurn[];
 }
 
@@ -59,27 +59,33 @@ Deno.serve(async (req) => {
 
   const question = body.question?.trim();
   if (!question) return json({ error: 'question is required' }, 400);
-  if (!ALL_LOCATIONS.includes(body.location as LocationCode)) {
-    return json({ error: 'Invalid location' }, 400);
-  }
 
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'Missing Authorization header' }, 401);
-
-  // Caller-scoped client: verifies the JWT and reads app_metadata.role.
-  const callerClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await callerClient.auth.getUser();
-  if (userError || !userData.user) return json({ error: 'Invalid session' }, 401);
-
-  const isAdmin = userData.user.app_metadata?.role === 'admin';
-  let location = body.location;
-  let position = body.position;
-
-  // Service-role client for the actual scoped reads — the content tables
-  // have permissive RLS, so this function is the real enforcement point.
+  // Service-role client for the actual scoped reads — it bypasses RLS, so
+  // this function is the real enforcement point for company, location and
+  // position scoping.
   const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
+
+  let caller;
+  try {
+    caller = await resolveCaller(req, admin, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, body.companyId);
+  } catch (e) {
+    if (e instanceof AccessError) return json({ error: e.message }, e.status);
+    throw e;
+  }
+  const { companyId, isAdmin } = caller;
+  const location = body.location;
+  const position = body.position;
+
+  // The location must be one of the caller's company's — it's also
+  // interpolated into PostgREST filter strings below, so it has to be an
+  // exact known code, never free text.
+  const { data: knownLocation } = await admin
+    .from('locations')
+    .select('code')
+    .eq('company_id', companyId)
+    .eq('code', location)
+    .maybeSingle();
+  if (!knownLocation) return json({ error: 'Invalid location' }, 400);
 
   // Images actually surfaced to the model this turn (via fetched SOP
   // content), collected so they can be returned to the client alongside the
@@ -122,7 +128,8 @@ Deno.serve(async (req) => {
     const { data: assignments, error: assignError } = await admin
       .from('user_location_assignments')
       .select('location, position')
-      .eq('user_id', userData.user.id);
+      .eq('user_id', caller.userId)
+      .eq('company_id', companyId);
     if (assignError) return json({ error: assignError.message }, 500);
 
     const allowed = (assignments ?? []).some(
@@ -148,6 +155,7 @@ Deno.serve(async (req) => {
     .select(
       'id, name, category, sub_category, locations, ingredients_blocks, description_blocks, presentation_blocks, takeout_blocks, facts_blocks, overrides, menu_item_photos(image_url, locations, sort_order)',
     )
+    .eq('company_id', companyId)
     .or(`locations.eq.{},locations.cs.{${location}}`)
     .order('category')
     .order('name');
@@ -220,8 +228,9 @@ Deno.serve(async (req) => {
   let assignQuery = admin
     .from('sop_version_assignments')
     .select(
-      'sop_id, sop_version_id, position, sops(title, sop_categories(name)), sop_versions(headers)',
+      'sop_id, sop_version_id, position, sops!inner(title, company_id, sop_categories(name)), sop_versions(headers)',
     )
+    .eq('sops.company_id', companyId)
     .eq('location', location);
   if (!isAllPositions) assignQuery = assignQuery.in('position', [position, 'all']);
   const { data: assignRows, error: assignErr } = await assignQuery;
@@ -360,11 +369,13 @@ Deno.serve(async (req) => {
   // filter below since it's not enum-validated (admins send it trusted-as-is).
   const { data: menuQuizRows, error: menuQuizErr } = await admin
     .from('menu_item_questions')
-    .select('question, correct_answer, locations')
+    .select('question, correct_answer, locations, menu_items!inner(company_id)')
+    .eq('menu_items.company_id', companyId)
     .eq('status', 'active')
     .or(`locations.eq.{},locations.cs.{${location}}`);
   if (menuQuizErr) return json({ error: menuQuizErr.message }, 500);
 
+  // general_questions has no company_id; it's empty and Phase 2 deletes it.
   const { data: generalQuizRows, error: generalQuizErr } = await admin
     .from('general_questions')
     .select('question, correct_answer, locations, positions')

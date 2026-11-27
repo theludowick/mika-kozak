@@ -12,6 +12,7 @@
 // "update" and "regenerate" both require an admin JWT since they replace the
 // text both the editor and chat rely on.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { AccessError, resolveCaller } from '../_shared/access.ts';
 import { captionImage } from '../_shared/captionImage.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -22,7 +23,7 @@ const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-company-id',
 };
 
 function json(body: unknown, status = 200): Response {
@@ -51,16 +52,16 @@ async function requireUser(req: Request): Promise<Response | null> {
   return null;
 }
 
+// Company admins (or super-admins). Captions are keyed by image URL rather
+// than owned by a company, so the caller's own company is all that's checked.
 async function requireAdmin(req: Request): Promise<Response | null> {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'Missing Authorization header' }, 401);
-  const callerClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await callerClient.auth.getUser();
-  if (userError || !userData.user) return json({ error: 'Invalid session' }, 401);
-  if (userData.user.app_metadata?.role !== 'admin') return json({ error: 'Admin only' }, 403);
-  return null;
+  try {
+    const caller = await resolveCaller(req, admin, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    return caller.isAdmin ? null : json({ error: 'Admin only' }, 403);
+  } catch (e) {
+    if (e instanceof AccessError) return json({ error: e.message }, e.status);
+    throw e;
+  }
 }
 
 Deno.serve(async (req) => {

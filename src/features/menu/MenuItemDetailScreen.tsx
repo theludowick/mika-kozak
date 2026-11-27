@@ -6,7 +6,7 @@ import { useRouter, Stack, useNavigation } from 'expo-router';
 const { HeaderBackButton } =
   require('expo-router/build/react-navigation/elements/index') as typeof import('expo-router/build/react-navigation/elements/index');
 import type { MenuItem, LocationCode } from '../../types/menu';
-import { resolveField, resolveRelatedIds, LOCATION_NAMES } from '../../types/menu';
+import { resolveField, resolveRelatedIds } from '../../types/menu';
 import type { BnBlock } from '../../types/sop';
 import { ReadOnlyBlock } from '../../components/editor/BlockEditor';
 import { ImageWithFallback } from '../../components/ui/ImageWithFallback';

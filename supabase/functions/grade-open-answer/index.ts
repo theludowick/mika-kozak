@@ -26,7 +26,7 @@ const MAX_TEXT = 2000;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-company-id',
 };
 
 function json(body: unknown, status = 200): Response {

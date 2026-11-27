@@ -7,6 +7,7 @@
 // Vocabulary must match 032_menu_item_guest_tags.sql and
 // src/features/quiz/guestQuestions.ts.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { AccessError, resolveCaller } from '../_shared/access.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { blocksToText, type BnBlock } from '../_shared/blocksToText.ts';
 
@@ -38,7 +39,7 @@ const GUEST_TAGS = [
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-company-id',
 };
 
 function json(body: unknown, status = 200): Response {
@@ -48,16 +49,16 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-async function requireAdmin(req: Request): Promise<Response | null> {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'Missing Authorization header' }, 401);
-  const callerClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await callerClient.auth.getUser();
-  if (userError || !userData.user) return json({ error: 'Invalid session' }, 401);
-  if (userData.user.app_metadata?.role !== 'admin') return json({ error: 'Admin only' }, 403);
-  return null;
+// Company admins only. Returns the company the items must belong to, or an error response.
+async function requireAdmin(req: Request, requestedCompanyId?: string): Promise<string | Response> {
+  try {
+    const caller = await resolveCaller(req, admin, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, requestedCompanyId);
+    if (!caller.isAdmin) return json({ error: 'Admin only' }, 403);
+    return caller.companyId;
+  } catch (e) {
+    if (e instanceof AccessError) return json({ error: e.message }, e.status);
+    throw e;
+  }
 }
 
 const SYSTEM_PROMPT = `You tag restaurant menu items with guest-needs facts, for a staff training quiz. A manager reviews every tag before it's used, but a wrong allergen tag could still mislead a server, so be careful and conservative.
@@ -171,18 +172,20 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS_HEADERS });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const denied = await requireAdmin(req);
-  if (denied) return denied;
-
   let ids: string[];
+  let requestedCompanyId: string | undefined;
   try {
-    const body = (await req.json()) as { menuItemIds?: unknown };
+    const body = (await req.json()) as { menuItemIds?: unknown; companyId?: unknown };
     ids = Array.isArray(body.menuItemIds)
       ? body.menuItemIds.filter((x): x is string => typeof x === 'string')
       : [];
+    if (typeof body.companyId === 'string') requestedCompanyId = body.companyId;
   } catch {
     return json({ error: 'Invalid JSON body' }, 400);
   }
+
+  const companyId = await requireAdmin(req, requestedCompanyId);
+  if (companyId instanceof Response) return companyId;
   if (ids.length === 0) return json({ error: 'menuItemIds is required' }, 400);
   if (ids.length > MAX_ITEMS_PER_CALL) {
     return json({ error: `At most ${MAX_ITEMS_PER_CALL} items per call` }, 400);
@@ -203,6 +206,7 @@ Deno.serve(async (req) => {
     .select(
       'id, name, category, sub_category, ingredients_blocks, description_blocks, facts_blocks, overrides, content_hash',
     )
+    .eq('company_id', companyId)
     .in('id', todo);
   if (error) return json({ error: error.message }, 500);
 

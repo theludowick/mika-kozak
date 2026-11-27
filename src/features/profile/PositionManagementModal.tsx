@@ -7,7 +7,7 @@ import { Touchable } from '../../components/ui/Touchable';
 import {
   usePositions, useCreatePosition, useRenamePosition, useDeletePosition,
 } from '../../services/positionService';
-import { ALL_LOCATIONS, LOCATION_NAMES } from '../../types/menu';
+import { useCompanyLocations } from '../company/useCompanyLocations';
 import type { LocationCode } from '../../types/menu';
 import { showAppAlert } from '../../components/ui/AppAlert';
 import { C, FONT } from '../../constants/theme';
@@ -19,6 +19,7 @@ interface PositionManagementModalProps {
 
 export function PositionManagementModal({ visible, onClose }: PositionManagementModalProps) {
   const { data: positions = [], isLoading } = usePositions();
+  const { codes: allLocations, nameOf } = useCompanyLocations();
 
   const createPosition = useCreatePosition();
   const renamePosition = useRenamePosition();
@@ -58,7 +59,7 @@ export function PositionManagementModal({ visible, onClose }: PositionManagement
         showAppAlert('Error', (e as Error).message);
       }
     };
-    showAppAlert('Remove Position', `Remove "${name}" from ${LOCATION_NAMES[loc]}?`, [
+    showAppAlert('Remove Position', `Remove "${name}" from ${nameOf(loc)}?`, [
       { text: 'Remove', style: 'destructive', onPress: () => void doDelete() },
       { text: 'Cancel', style: 'cancel' },
     ]);
@@ -70,7 +71,7 @@ export function PositionManagementModal({ visible, onClose }: PositionManagement
     const code = name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
     if (!code) { showAppAlert('Invalid name', 'Name must contain letters or numbers.'); return; }
     const exists = positionsAt(loc).some((p) => p.code === code);
-    if (exists) { showAppAlert('Duplicate', `"${name}" already exists at ${LOCATION_NAMES[loc]}.`); return; }
+    if (exists) { showAppAlert('Duplicate', `"${name}" already exists at ${nameOf(loc)}.`); return; }
     try {
       await createPosition.mutateAsync({ location: loc, code, name });
       setNewName('');
@@ -102,13 +103,13 @@ export function PositionManagementModal({ visible, onClose }: PositionManagement
               Each location has its own positions. Tap a location to manage them.
             </Text>
 
-            {ALL_LOCATIONS.map((loc) => {
+            {allLocations.map((loc) => {
               const isExpanded = expandedLoc === loc;
               const locPositions = positionsAt(loc);
               return (
                 <View key={loc} style={styles.locCard}>
                   <Touchable feedback="tint" style={styles.locHeader} onPress={() => toggleLocation(loc)}>
-                    <Text style={styles.locTitle}>{LOCATION_NAMES[loc]}</Text>
+                    <Text style={styles.locTitle}>{nameOf(loc)}</Text>
                     <View style={styles.locHeaderRight}>
                       <Text style={styles.locCount}>{locPositions.length}</Text>
                       <Text style={styles.locChevron}>{isExpanded ? '▾' : '›'}</Text>

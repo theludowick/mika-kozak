@@ -52,10 +52,10 @@ export default function LoginScreen() {
         {/* Logo */}
         <View style={styles.logoRow}>
           <View style={styles.logo}>
-            <Text style={styles.logoText}>К</Text>
+            <Text style={styles.logoText}>M</Text>
           </View>
           <View>
-            <Text style={styles.appName}>Kozak Training</Text>
+            <Text style={styles.appName}>Mika</Text>
             <Text style={styles.appSub}>Staff Learning Hub</Text>
           </View>
         </View>
@@ -67,7 +67,7 @@ export default function LoginScreen() {
           label="Email"
           value={email}
           onChangeText={setEmail}
-          placeholder="you@kozak.com"
+          placeholder="you@company.com"
           autoCapitalize="none"
           keyboardType="email-address"
           textContentType="emailAddress"
