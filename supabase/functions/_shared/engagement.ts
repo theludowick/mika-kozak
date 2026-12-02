@@ -7,6 +7,9 @@
 //   levelFor         total XP → level, title band and progress to next level
 //   weeklyStreak     daily session credits → weeks met, streak, recovery
 //   newAchievements  which achievements a finished session unlocks
+//   pickChallenges   this week's 2–3 challenges, from the person's gaps
+//   challengeProgress  how far along each one is, from this week's XP rows
+//   professionalRank Beginner → Expert eligibility from coverage and recall
 
 /** Stored on every XP row, credit and unlock so a rule change can be told apart. */
 export const ENGAGEMENT_RULES_VERSION = 1;
@@ -19,6 +22,7 @@ export const XP = {
   weak_mastered: 25,
   challenge: 30,
   daily_session: 20,
+  weekly_challenge: 40,
   practical_signoff: 50,
 } as const;
 export type XpRule = keyof typeof XP | 'weak_correct' | 'coins_conversion';
@@ -300,4 +304,166 @@ export function newAchievements(ctx: AchievementContext, unlocked: Iterable<stri
     level_10: ctx.level >= 10,
   };
   return ACHIEVEMENTS.map((a) => a.code).filter((code) => earned[code] && !have.has(code));
+}
+
+// ── Weekly challenges ────────────────────────────────────────────────────────
+
+export type ChallengeCode = 'fix_weak' | 'reviews' | 'learn_new' | 'challenge' | 'weekly_goal';
+
+export interface ChallengeDef {
+  code: ChallengeCode;
+  icon: string;
+  /** XP rules whose awards count towards it; the weekly goal counts streak credits. */
+  rules: readonly XpRule[];
+  title: (target: number) => string;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export const CHALLENGES: Record<ChallengeCode, ChallengeDef> = {
+  fix_weak: {
+    code: 'fix_weak',
+    icon: '💪',
+    rules: ['weak_correct', 'weak_mastered'],
+    title: (n) => `Fix ${plural(n, 'weak spot', 'weak spots')}`,
+  },
+  reviews: {
+    code: 'reviews',
+    icon: '🧠',
+    rules: ['review'],
+    title: (n) => `Get ${plural(n, 'review', 'reviews')} right`,
+  },
+  learn_new: {
+    code: 'learn_new',
+    icon: '📘',
+    rules: ['new_correct'],
+    title: (n) => `Learn ${plural(n, 'new fact', 'new facts')}`,
+  },
+  challenge: {
+    code: 'challenge',
+    icon: '🎯',
+    rules: ['challenge'],
+    title: (n) => `Solve ${plural(n, 'challenge question', 'challenge questions')}`,
+  },
+  weekly_goal: {
+    code: 'weekly_goal',
+    icon: '📅',
+    rules: [],
+    title: (n) => `Train on ${n} days this week`,
+  },
+};
+
+export const CHALLENGES_PER_WEEK = 3;
+
+export interface ChallengeGaps {
+  /** Units with questions the person hasn't met yet. */
+  unassessed: number;
+  /** Units the planner treats as weak spots. */
+  weak: number;
+  /** Assessed units due for review before the week ends. */
+  dueThisWeek: number;
+  /** The planner gives this person challenge questions. */
+  challengeReady: boolean;
+}
+
+/**
+ * This week's challenges, most useful first: fix weak spots, keep up with
+ * reviews, learn something new, then a challenge question. Targets are capped
+ * at what's actually available, so every challenge can be finished; the
+ * weekly goal fills any slot left over.
+ */
+export function pickChallenges(gaps: ChallengeGaps): { code: ChallengeCode; target: number }[] {
+  const picks: { code: ChallengeCode; target: number }[] = [];
+  if (gaps.weak > 0) picks.push({ code: 'fix_weak', target: Math.min(3, gaps.weak) });
+  if (gaps.dueThisWeek > 0) picks.push({ code: 'reviews', target: Math.min(5, gaps.dueThisWeek) });
+  if (gaps.unassessed > 0) picks.push({ code: 'learn_new', target: Math.min(5, gaps.unassessed) });
+  if (gaps.challengeReady) picks.push({ code: 'challenge', target: 1 });
+  const chosen = picks.slice(0, CHALLENGES_PER_WEEK);
+  if (chosen.length < CHALLENGES_PER_WEEK)
+    chosen.push({ code: 'weekly_goal', target: WEEKLY_GOAL });
+  return chosen;
+}
+
+/** Award key for one challenge in one week, so it can only ever pay once. */
+export function challengeAwardKey(
+  userId: string,
+  companyId: string,
+  week: string,
+  code: string,
+): string {
+  return `challenge:${userId}:${companyId}:${week}:${code}`;
+}
+
+/**
+ * Progress on this week's challenges. awards are XP rows with the local date
+ * they were earned; only those in today's week count.
+ */
+export function challengeProgress(
+  chosen: { code: ChallengeCode; target: number }[],
+  awards: { rule: string; localDate: string }[],
+  creditDates: string[],
+  today: string,
+): { code: ChallengeCode; target: number; progress: number; done: boolean }[] {
+  const week = weekStart(today);
+  const inWeek = (date: string) => date <= today && weekStart(date) === week;
+  const thisWeek = awards.filter((a) => inWeek(a.localDate));
+  const credits = new Set(creditDates.filter(inWeek)).size;
+  return chosen.map(({ code, target }) => {
+    const rules: readonly string[] = CHALLENGES[code].rules;
+    const count =
+      code === 'weekly_goal' ? credits : thisWeek.filter((a) => rules.includes(a.rule)).length;
+    return { code, target, progress: Math.min(count, target), done: count >= target };
+  });
+}
+
+// ── Professional ranks ───────────────────────────────────────────────────────
+// Competence, not effort: what share of the person's required material
+// they've met (coverage) and how well they remember it (recall). Shown as
+// eligibility; a manager confirms the rank in Phase 5.
+
+export const PRO_RANKS = [
+  { code: 'beginner', name: 'Beginner', coverage: 0, recall: 0 },
+  { code: 'developing', name: 'Developing', coverage: 0.3, recall: 0.7 },
+  { code: 'proficient', name: 'Proficient', coverage: 0.6, recall: 0.8 },
+  { code: 'expert', name: 'Expert', coverage: 0.85, recall: 0.9 },
+] as const;
+
+export interface ProRank {
+  code: string;
+  name: string;
+  coverage: number;
+  recall: number;
+  /** The next rank and what it needs; null at Expert. */
+  next: { name: string; coverage: number; recall: number } | null;
+}
+
+export function professionalRank(
+  areas: { total: number; assessed: number; recall: number | null }[],
+): ProRank {
+  const total = areas.reduce((s, a) => s + a.total, 0);
+  const assessed = areas.reduce((s, a) => s + a.assessed, 0);
+  const coverage = total ? assessed / total : 0;
+  // Recall over everything assessed, weighted by how much each area has.
+  const recall = assessed
+    ? areas.reduce((s, a) => s + (a.recall ?? 0) * a.assessed, 0) / assessed
+    : 0;
+  // Tolerance so a person exactly on a threshold isn't failed by rounding.
+  const meets = (value: number, needed: number) => value + 1e-9 >= needed;
+  let i = 0;
+  while (
+    i + 1 < PRO_RANKS.length &&
+    meets(coverage, PRO_RANKS[i + 1]!.coverage) &&
+    meets(recall, PRO_RANKS[i + 1]!.recall)
+  ) {
+    i++;
+  }
+  const rank = PRO_RANKS[i]!;
+  const next = PRO_RANKS[i + 1];
+  return {
+    code: rank.code,
+    name: rank.name,
+    coverage,
+    recall,
+    next: next ? { name: next.name, coverage: next.coverage, recall: next.recall } : null,
+  };
 }

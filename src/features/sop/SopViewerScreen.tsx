@@ -48,7 +48,6 @@ import { C, FONT } from '../../constants/theme';
 import { showAppAlert } from '../../components/ui/AppAlert';
 import { EditHistoryModal } from '../../components/ui/EditHistoryModal';
 import { useEditLock } from '../../services/editLockService';
-import { QuizQuestionsPanel } from '../quiz/admin/QuizQuestionsPanel';
 import { useRecentPicksPersistence } from 'rn-emoji-keyboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -150,7 +149,6 @@ export function SopViewerScreen({
   const [savingState, setSavingState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [quizPanelOpen, setQuizPanelOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchMatchIndex, setSearchMatchIndex] = useState(0);
@@ -856,15 +854,6 @@ export function SopViewerScreen({
                 <Touchable
                   feedback="tint"
                   style={styles.quizToolbarBtn}
-                  onPress={() => setQuizPanelOpen(true)}
-                >
-                  <Text style={styles.quizToolbarBtnText}>Quiz</Text>
-                </Touchable>
-              )}
-              {isAdmin && (
-                <Touchable
-                  feedback="tint"
-                  style={styles.quizToolbarBtn}
                   onPress={() => setHistoryModalOpen(true)}
                 >
                   <Text style={styles.quizToolbarBtnText}>History</Text>
@@ -1059,16 +1048,6 @@ export function SopViewerScreen({
           setSopPickerTargetId(null);
         }}
       />
-
-      {resolvedVersionId && (
-        <QuizQuestionsPanel
-          visible={quizPanelOpen}
-          sourceType="sop"
-          sourceId={resolvedVersionId}
-          sourceLabel={sopTitle}
-          onClose={() => setQuizPanelOpen(false)}
-        />
-      )}
 
       <EditHistoryModal
         visible={historyModalOpen}

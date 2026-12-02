@@ -1,5 +1,5 @@
-// Grounded staff-facing chat: answers questions using only the menu items,
-// SOPs, and quiz content the caller's location+position may see. Scoping is
+// Grounded staff-facing chat: answers questions using only the menu items
+// and SOPs the caller's location+position may see. Scoping is
 // re-derived server-side from user_location_assignments (never trusted from
 // the request body for non-admins) since none of the content tables enforce
 // location/position via RLS — see the plan doc for the full rationale.
@@ -361,50 +361,10 @@ Deno.serve(async (req) => {
     return text;
   }
 
-  // ── Quiz reference ─────────────────────────────────────────────────────
-  // quiz_questions was renamed to quiz_questions_legacy by 013_quiz_foundation.sql,
-  // which replaced it with two source-specific tables. menu_item_questions has
-  // no positions column (applies to all positions); general_questions has both.
-  // Same location push-down as the menu query above; position stays a JS
-  // filter below since it's not enum-validated (admins send it trusted-as-is).
-  const { data: menuQuizRows, error: menuQuizErr } = await admin
-    .from('menu_item_questions')
-    .select('question, correct_answer, locations, menu_items!inner(company_id)')
-    .eq('menu_items.company_id', companyId)
-    .eq('status', 'active')
-    .or(`locations.eq.{},locations.cs.{${location}}`);
-  if (menuQuizErr) return json({ error: menuQuizErr.message }, 500);
-
-  // general_questions has no company_id; it's empty and Phase 2 deletes it.
-  const { data: generalQuizRows, error: generalQuizErr } = await admin
-    .from('general_questions')
-    .select('question, correct_answer, locations, positions')
-    .eq('status', 'active')
-    .or(`locations.eq.{},locations.cs.{${location}}`);
-  if (generalQuizErr) return json({ error: generalQuizErr.message }, 500);
-
-  const quizSection = [
-    ...(menuQuizRows ?? []).filter((row) => {
-      const locs = (row.locations as string[] | null) ?? [];
-      return locs.length === 0 || locs.includes(location);
-    }),
-    ...(generalQuizRows ?? []).filter((row) => {
-      const locs = (row.locations as string[] | null) ?? [];
-      const locOk = locs.length === 0 || locs.includes(location);
-      if (!locOk) return false;
-      if (isAllPositions) return true;
-      const positions = (row.positions as string[] | null) ?? [];
-      return positions.length === 0 || positions.includes(position);
-    }),
-  ]
-    .map((row) => `Q: ${row.question as string}\nA: ${row.correct_answer as string}`)
-    .join('\n\n');
-
   const contextBlock = [
     menuSection && `## Menu\n\n${menuSection}`,
     sopCatalog &&
       `## SOP catalog (titles only — call get_sop_content with the exact title to read one)\n\n${sopCatalog}`,
-    quizSection && `## Quiz reference\n\n${quizSection}`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -414,12 +374,12 @@ Deno.serve(async (req) => {
 GROUNDING
 - Answer ONLY from three sources: the context block below, SOP text you fetch with get_sop_content, and this conversation. Never use outside knowledge, general food/hospitality knowledge, or common sense to fill a gap — if it's not in one of those three sources, it doesn't exist for you.
 - Never guess, estimate, or infer a fact that isn't stated. A confident-sounding wrong answer is worse than an honest "I don't know" — someone may act on it immediately (allergies, safety, guest-facing promises).
-- If, after checking the context, the relevant SOP, and the conversation, the answer truly isn't available, say so plainly: "I don't have that in the menu, SOPs, or quiz material for your location — check with a manager." Don't hedge it as "I'm not sure" when the real situation is "this isn't in the material at all" — those are different and the reader needs to know which.
+- If, after checking the context, the relevant SOP, and the conversation, the answer truly isn't available, say so plainly: "I don't have that in the menu or SOPs for your location — check with a manager." Don't hedge it as "I'm not sure" when the real situation is "this isn't in the material at all" — those are different and the reader needs to know which.
 
 USING get_sop_content
 - The SOP section in the context block is a CATALOG of titles grouped by category — not the SOP text. Call get_sop_content with the exact title whenever a question needs procedure or policy detail beyond what the title alone tells you.
 - Be deliberate about which SOP(s) you fetch. Match the question to the most likely one or two titles by category and wording before calling — don't fetch several speculatively "just in case," and don't skip fetching when the title alone is genuinely not enough to answer accurately.
-- Don't call it for anything the menu section or quiz reference already answers on its own.
+- Don't call it for anything the menu section already answers on its own.
 - Never narrate the lookup to the user ("let me check...", "I'll look that up") — just call the tool and answer with the result.
 
 REFERENCES & IMAGES — handled automatically, not by you
@@ -433,7 +393,7 @@ FORMATTING — this matters, read carefully
 - Plain text only. This is a chat bubble with no markdown rendering: any \`**bold**\`, \`# heading\`, or \`\`\`code fence\`\`\` you write shows up to the reader as literal asterisks and hash marks, not formatting. Never use them.
 - For lists, use a simple line per item starting with "-" (a plain hyphen renders fine as plain text). No numbered markdown, no nested bullets.
 - Keep answers short — a few sentences or a short list, not a report. Lead with the answer itself, not a preamble.
-- When possible, name which menu item, SOP, or quiz topic the answer came from, in plain words (e.g. "Per the Allergies SOP:" not "**Allergies SOP**").`;
+- When possible, name which menu item or SOP the answer came from, in plain words (e.g. "Per the Allergies SOP:" not "**Allergies SOP**").`;
 
   // Validate + cap history so a bad/oversized client payload can't blow up the
   // request; keep only the most recent turns for context-window/cost sanity.
@@ -459,7 +419,7 @@ FORMATTING — this matters, read carefully
       type: 'text',
       text:
         contextBlock ||
-        '(No menu, SOP, or quiz content is available for this location/position yet.)',
+        '(No menu or SOP content is available for this location/position yet.)',
       cache_control: { type: 'ephemeral', ttl: '1h' },
     },
   ];

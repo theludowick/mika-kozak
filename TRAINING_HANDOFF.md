@@ -2,7 +2,7 @@
 
 The Quiz section is being rebuilt as an adaptive **Training Center** in 5 phases. The full approved plan is in `~/.claude/plans/1-sorry-bad-explanation-cuddly-squid.md`.
 
-**State:** Phases 1, 2, 2b and **3** are built, and **Phase 4a** (XP, levels, weekly streak, achievements) too. Phases 1–2b are on `main` (`a0a3aab`). Phase 3 is committed on branch `phase3-train` (`cc0087b`). Phase 4a is on the same branch but **not committed yet**. Nothing has been merged or pushed, so Netlify still serves the empty Quiz tab. Migrations 042 and 043 and the `training` function are already live. **Next: Phase 4b** (notifications, weekly challenges, professional ranks).
+**State:** Phases 1, 2, 2b, **3** and **4a** (XP, levels, weekly streak, achievements) are built, merged to `main` (`3f13df5`) and pushed on 2026-11-27. Migrations 042 and 043 and the `training` function are live. The old quiz code was removed on 2026-12-01. **Phase 4b** (weekly challenges, professional ranks, retiring the old tables; migrations 044 and 045 and `training`/`chat` are live) was built 2026-12-02, with the app code **uncommitted**. Push notifications are deferred until a native app exists. **Next: Phase 5 (managers).**
 
 ---
 
@@ -119,7 +119,13 @@ The Quiz section is being rebuilt as an adaptive **Training Center** in 5 phases
 Test data was deleted afterwards.
 
 **Phase 3 leftovers:**
-- **Old quiz code:** remove `src/features/quiz/*` (hub, useQuizSession, quizOfDaySeed, streamFeed…), `quizService`, `missedQuestionsService`, `quizOfDayService` and the old admin modals.
+- ~~Old quiz code~~: removed 2026-12-01:
+  - `src/features/quiz/` (hub, player, admin screens);
+  - the quiz, hub, quiz-of-day, gamification, missed, quiz-admin, guest-tags and open-answer services;
+  - `types/quiz.ts`, `quizNormalizer`, and `saveQuizAttempt` in `supabaseService`;
+  - the `quiz/results` route and the old query keys;
+  - the dead "Quiz" buttons on the SOP viewer and the dish edit panel.
+- ~~Old edge functions and empty tables~~: removed in 4b (migration 044).
 - ~~Home cards~~: done in Phase 4a. Home now shows Today's training, Level and Weekly streak from `useTrainHome`.
 - **Report a problem:** no "report a problem" button in the player yet.
 
@@ -158,11 +164,27 @@ Test data was deleted afterwards.
   - The test data was removed afterwards.
 - **Not yet seen on screen:** Mission complete and "+XP" feedback.
 
-**4b still to do:**
-- **Weekly challenges:** generated from each person's actual gaps.
-- **Professional ranks:** Beginner → Expert eligibility from coverage plus recall.
-- **Notifications:** `expo-notifications` push for app users (9:00–20:00 in the location's timezone, max 1/day) and an in-app banner for web users (the Train home nudge line covers part of this). Native builds go through EAS, and it needs the user's decisions.
-- **Retire the old gamification tables** (`points_ledger`, `user_stats`, quests, old `achievements`) together with the old quiz code.
+**4b BUILT 2026-12-02 (live on the backend, app code uncommitted):**
+- **Migration 044 `retire_old_quiz`** (applied):
+  - dropped the old gamification tables (`points_ledger`, `user_stats` and its view, quests, `achievements`/`user_achievements`, `record_quiz_gamification`);
+  - dropped the empty old question tables and the `quiz_admin_queue` view;
+  - dropped the 3 `flag_stale_*` triggers;
+  - kept `quiz_attempts`/`quiz_responses` as the history archive.
+  - `chat` was redeployed first without its "quiz reference" section, since it read two of these tables.
+  - Deleted the `generate-quiz-questions`, `grade-open-answer` and `suggest-guest-tags` functions, in production and in the repo.
+- **Migration 045 `weekly_challenges`** (applied): stores only each person's chosen challenges for the week. Progress is counted from that week's `xp_ledger` rows and streak credits.
+- **Weekly challenges** (`pickChallenges` / `challengeProgress` in `engagement.ts`):
+  - **Choice:** 2–3 per week, picked on the week's first home load, in this order: fix weak spots (≤3), due reviews (≤5), new facts (≤5), then a challenge question (only once the planner gives them, ≥30% coverage). "Train on 3 days this week" fills a short list.
+  - **Payment:** +40 XP each (`XP.weekly_challenge`), paid in `complete` through `finish_session`, with award key `challenge:<user>:<company>:<week>:<code>`.
+  - `learning.ts` now exports `isWeak`, `isChallengeCandidate` and `CHALLENGE_MIN_COVERAGE`, so challenges and the planner use the same rules.
+- **Professional ranks** (`professionalRank`): Beginner → Developing (30% coverage, 70% recall) → Proficient (60%, 80%) → Expert (85%, 90%), over all areas, with recall weighted by how much of each area is assessed. Shown as "Eligible"; a manager confirms in Phase 5. Critical units aren't checked yet.
+- **App:**
+  - Train home has a "This week's challenges" card and a rank card at the top of "Your knowledge";
+  - Mission complete shows "Challenge complete" with +40 XP.
+- **Verified:** home renders challenges and rank for Alex (Beginner, reviews/new/weekly goal), with no console errors. **Not yet tested:** challenge payment at the end of a real session.
+
+**Still to do:**
+- **Notifications:** deferred. There's no native app build yet, so it's web only for now. The Train home nudge line is the in-app nudge.
 
 ### 4. Phase 5 — Managers
 - Training assignments with a default 7-day deadline.

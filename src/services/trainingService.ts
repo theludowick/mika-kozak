@@ -110,6 +110,27 @@ export interface Achievement {
   icon: string;
 }
 
+export interface WeeklyChallenge {
+  code: string;
+  title: string;
+  icon: string;
+  target: number;
+  progress: number;
+  done: boolean;
+  /** Its XP has been paid (it pays when the session that finishes it completes). */
+  paid: boolean;
+  xp: number;
+}
+
+/** Competence rank the person is eligible for, from coverage and recall (0–1). */
+export interface ProRank {
+  code: string;
+  name: string;
+  coverage: number;
+  recall: number;
+  next: { name: string; coverage: number; recall: number } | null;
+}
+
 export interface TrainHome {
   areas: AreaStats[];
   dueNow: number;
@@ -119,6 +140,8 @@ export interface TrainHome {
   progress?: LevelInfo;
   streak?: StreakInfo;
   achievements?: (Achievement & { unlockedAt: string | null })[];
+  challenges?: WeeklyChallenge[];
+  rank?: ProRank;
 }
 
 export interface SessionResult {
@@ -128,6 +151,7 @@ export interface SessionResult {
   levelBefore: number;
   streak?: StreakInfo;
   unlocked?: Achievement[];
+  challengesDone?: Pick<WeeklyChallenge, 'code' | 'title' | 'icon' | 'xp'>[];
 }
 
 export interface SessionSummary {
@@ -141,7 +165,13 @@ export interface SessionSummary {
   challengeSolved: number;
   missed: { prompt: string; source: SourceRef }[];
   dueSoon: number;
-  rewards?: { xpEarned: number; xpBefore: number; credited: boolean; unlocked: string[] };
+  rewards?: {
+    xpEarned: number;
+    xpBefore: number;
+    credited: boolean;
+    unlocked: string[];
+    challenges?: Pick<WeeklyChallenge, 'code' | 'title' | 'icon' | 'xp'>[];
+  };
 }
 
 async function invoke<T>(body: Record<string, unknown>): Promise<T> {

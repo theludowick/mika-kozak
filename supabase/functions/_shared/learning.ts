@@ -142,12 +142,33 @@ export function shuffle<T>(items: T[], random: () => number): T[] {
   return out;
 }
 
+/** A weak spot: last answered wrong, being relearned, or forgotten twice. */
+export function isWeak(k: Pick<KnowledgeState, 'lastRating' | 'state' | 'lapses'>): boolean {
+  return k.lastRating === 1 || k.state === 3 || k.lapses >= 2;
+}
+
+/** Coverage at which the planner starts giving challenge questions. */
+export const CHALLENGE_MIN_COVERAGE = 0.3;
+
+/** A solidly known unit with a scenario or a harder question to stretch it. */
+export function isChallengeCandidate(
+  k: Pick<KnowledgeState, 'state'>,
+  questions: { type: string; difficulty: number }[],
+): boolean {
+  return k.state === 2 && questions.some((q) => q.type === 'scenario' || q.difficulty >= 3);
+}
+
 /**
  * Quotas by how much of the material the person has already met: new hires
  * mostly learn, experienced staff mostly review, experts get challenges.
  */
-function quotas(coverage: number): { review: number; weak: number; fresh: number; challenge: number } {
-  if (coverage < 0.3) return { review: 2, weak: 1, fresh: 3, challenge: 0 };
+function quotas(coverage: number): {
+  review: number;
+  weak: number;
+  fresh: number;
+  challenge: number;
+} {
+  if (coverage < CHALLENGE_MIN_COVERAGE) return { review: 2, weak: 1, fresh: 3, challenge: 0 };
   if (coverage < 0.8) return { review: 3, weak: 1, fresh: 2, challenge: 1 };
   return { review: 4, weak: 2, fresh: 1, challenge: 1 };
 }
@@ -182,16 +203,11 @@ export function planSession(input: {
   const assessed = units.filter((u) => known(u));
   const due = assessed
     .filter((u) => Date.parse(known(u)!.due) <= now)
-    .sort(
-      (a, b) => byImportance(a, b) || Date.parse(known(a)!.due) - Date.parse(known(b)!.due),
-    );
+    .sort((a, b) => byImportance(a, b) || Date.parse(known(a)!.due) - Date.parse(known(b)!.due));
   const dueIds = new Set(due.map((u) => u.unitId));
   const weak = assessed
     .filter((u) => !dueIds.has(u.unitId))
-    .filter((u) => {
-      const k = known(u)!;
-      return k.lastRating === 1 || k.state === 3 || k.lapses >= 2;
-    })
+    .filter((u) => isWeak(known(u)!))
     .sort((a, b) => known(b)!.lapses - known(a)!.lapses || byImportance(a, b));
 
   // New units, taught a source at a time (in a random source order), most
@@ -205,9 +221,7 @@ export function planSession(input: {
     .sort((a, b) => criticalFirst(a) - criticalFirst(b))
     .flat();
 
-  const challengePool = assessed.filter(
-    (u) => known(u)!.state === 2 && u.questions.some((q) => q.type === 'scenario' || q.difficulty >= 3),
-  );
+  const challengePool = assessed.filter((u) => isChallengeCandidate(known(u)!, u.questions));
   const practicePool =
     input.mode === 'practice'
       ? assessed
@@ -267,7 +281,13 @@ export function planSession(input: {
   const usedTypes = new Map<string, number>();
   const plan: PlanItem[] = [];
   for (const { unit, role } of picks) {
-    const question = pickQuestion(unit, role, known(unit)?.lastQuestionId ?? null, usedTypes, random);
+    const question = pickQuestion(
+      unit,
+      role,
+      known(unit)?.lastQuestionId ?? null,
+      usedTypes,
+      random,
+    );
     usedTypes.set(question.type, (usedTypes.get(question.type) ?? 0) + 1);
     if (role === 'new' && unit.hasLesson) plan.push({ kind: 'lesson', unitId: unit.unitId, role });
     plan.push({ kind: 'question', unitId: unit.unitId, questionId: question.id, role });

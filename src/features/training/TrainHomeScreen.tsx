@@ -8,14 +8,17 @@ import type {
   Achievement,
   Area,
   LevelInfo,
+  ProRank,
   SessionResult,
   StreakInfo,
   TrainHome,
+  WeeklyChallenge,
 } from '../../services/trainingService';
 
 // The Train tab around a session: home (level, weekly streak, today's
-// training, knowledge by area, free practice, achievements) and the Mission
-// complete summary. XP and streak rules live server-side in
+// training, weekly challenges, professional rank, knowledge by area, free
+// practice, achievements) and the Mission complete summary. XP, streak,
+// challenge and rank rules live server-side in
 // supabase/functions/_shared/engagement.ts.
 
 export function TrainHomeScreen({
@@ -91,7 +94,19 @@ export function TrainHomeScreen({
             />
           </View>
 
+          {!!home!.challenges?.length && (
+            <>
+              <Text style={styles.section}>This week’s challenges</Text>
+              <View style={styles.card}>
+                {home!.challenges.map((c, i) => (
+                  <ChallengeRow key={c.code} challenge={c} first={i === 0} />
+                ))}
+              </View>
+            </>
+          )}
+
           <Text style={styles.section}>Your knowledge</Text>
+          {home!.rank && <RankCard rank={home!.rank} />}
           {home!.areas.map((a) => {
             const coverage = a.total ? a.assessed / a.total : 0;
             return (
@@ -184,6 +199,50 @@ function ProgressCard({ progress, streak }: { progress: LevelInfo; streak: Strea
   );
 }
 
+const percent = (n: number) => `${Math.round(n * 100)}%`;
+
+/** One weekly challenge: what to do, how far along, and its XP. */
+function ChallengeRow({ challenge: c, first }: { challenge: WeeklyChallenge; first: boolean }) {
+  return (
+    <View style={[styles.challenge, !first && styles.challengeDivider]}>
+      <View style={styles.areaRow}>
+        <Text style={[styles.cardText, styles.challengeTitle]}>
+          {c.icon} {c.title}
+        </Text>
+        <Text style={[styles.areaMeta, c.done && styles.challengeDone]}>
+          {c.done ? (c.paid ? `✓ +${c.xp} XP` : '✓ Done') : `${c.progress}/${c.target}`}
+        </Text>
+      </View>
+      {!c.done && (
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${(c.progress / c.target) * 100}%` }]} />
+        </View>
+      )}
+      {c.done && !c.paid && (
+        <Text style={styles.hint}>+{c.xp} XP when you next finish a session</Text>
+      )}
+    </View>
+  );
+}
+
+/** The competence rank the person is eligible for, and what the next one needs. */
+function RankCard({ rank }: { rank: ProRank }) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.areaRow}>
+        <Text style={styles.cardTitle}>Professional rank · {rank.name}</Text>
+        <Text style={styles.areaMeta}>Eligible</Text>
+      </View>
+      <Text style={styles.cardText}>
+        {rank.next
+          ? `${rank.next.name} needs ${percent(rank.next.coverage)} of your material met (now ${percent(rank.coverage)}) with ${percent(rank.next.recall)} recall (now ${percent(rank.recall)}).`
+          : `You’ve met ${percent(rank.coverage)} of your material with ${percent(rank.recall)} recall.`}
+      </Text>
+      <Text style={styles.hint}>Your manager confirms ranks.</Text>
+    </View>
+  );
+}
+
 function Badge({ achievement, locked }: { achievement: Achievement; locked: boolean }) {
   return (
     <View
@@ -204,7 +263,7 @@ export function MissionCompleteScreen({
   result: SessionResult;
   onDone: () => void;
 }) {
-  const { summary, progress, streak, unlocked } = result;
+  const { summary, progress, streak, unlocked, challengesDone } = result;
   const earned = summary.rewards?.xpEarned ?? 0;
   const levelledUp = !!progress && progress.level > result.levelBefore;
   const stats = [
@@ -243,6 +302,22 @@ export function MissionCompleteScreen({
                 : 'Answer at least 5 questions for a session to count toward your weekly goal'}
           </Text>
         </View>
+      )}
+
+      {!!challengesDone?.length && (
+        <>
+          <Text style={styles.section}>Challenge complete</Text>
+          <View style={styles.card}>
+            {challengesDone.map((c) => (
+              <View key={c.code} style={styles.areaRow}>
+                <Text style={[styles.cardText, styles.challengeTitle]}>
+                  {c.icon} {c.title}
+                </Text>
+                <Text style={[styles.areaMeta, styles.challengeDone]}>+{c.xp} XP</Text>
+              </View>
+            ))}
+          </View>
+        </>
       )}
 
       {!!unlocked?.length && (
@@ -365,4 +440,8 @@ const styles = StyleSheet.create({
   badgeIcon: { fontSize: 22 },
   badgeName: { fontSize: 14, fontFamily: FONT.bold, color: C.text },
   badgeText: { fontSize: 12, lineHeight: 16, fontFamily: FONT.regular, color: C.textSub },
+  challenge: { gap: 6 },
+  challengeDivider: { paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border },
+  challengeTitle: { flexShrink: 1, marginRight: 8 },
+  challengeDone: { color: C.primary },
 });

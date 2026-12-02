@@ -1,6 +1,10 @@
 import {
   answerXp,
+  challengeAwardKey,
+  challengeProgress,
   isSubstantive,
+  pickChallenges,
+  professionalRank,
   levelFor,
   newAchievements,
   weeklyStreak,
@@ -183,5 +187,110 @@ describe('newAchievements', () => {
         [],
       ),
     ).toEqual(['first_week', 'on_fire', 'sharp_memory', 'comeback', 'level_10']);
+  });
+});
+
+describe('pickChallenges', () => {
+  const none = { unassessed: 0, weak: 0, dueThisWeek: 0, challengeReady: false };
+
+  it('takes the three most useful, capped at what is available', () => {
+    expect(
+      pickChallenges({ unassessed: 40, weak: 1, dueThisWeek: 12, challengeReady: true }),
+    ).toEqual([
+      { code: 'fix_weak', target: 1 },
+      { code: 'reviews', target: 5 },
+      { code: 'learn_new', target: 5 },
+    ]);
+  });
+
+  it('fills a new hire\'s week with the weekly goal', () => {
+    expect(pickChallenges({ ...none, unassessed: 3 })).toEqual([
+      { code: 'learn_new', target: 3 },
+      { code: 'weekly_goal', target: 3 },
+    ]);
+  });
+
+  it('offers a challenge question only when the planner gives them', () => {
+    expect(pickChallenges({ ...none, dueThisWeek: 2 }).map((c) => c.code)).toEqual([
+      'reviews',
+      'weekly_goal',
+    ]);
+    expect(
+      pickChallenges({ ...none, dueThisWeek: 2, challengeReady: true }).map((c) => c.code),
+    ).toEqual(['reviews', 'challenge', 'weekly_goal']);
+  });
+
+  it('still gives one challenge when there is nothing to train on', () => {
+    expect(pickChallenges(none)).toEqual([{ code: 'weekly_goal', target: 3 }]);
+  });
+});
+
+describe('challengeProgress', () => {
+  const chosen = [
+    { code: 'fix_weak' as const, target: 2 },
+    { code: 'learn_new' as const, target: 3 },
+    { code: 'weekly_goal' as const, target: 3 },
+  ];
+
+  it('counts only this week\'s awards of the matching rules', () => {
+    const awards = [
+      { rule: 'weak_correct', localDate: '2026-11-23' },
+      { rule: 'weak_mastered', localDate: '2026-11-27' },
+      { rule: 'new_correct', localDate: '2026-11-22' }, // last week (Sunday)
+      { rule: 'new_correct', localDate: '2026-11-24' },
+      { rule: 'review', localDate: '2026-11-24' },
+      { rule: 'coins_conversion', localDate: '2026-11-24' },
+    ];
+    expect(challengeProgress(chosen, awards, ['2026-11-20', '2026-11-24'], TODAY)).toEqual([
+      { code: 'fix_weak', target: 2, progress: 2, done: true },
+      { code: 'learn_new', target: 3, progress: 1, done: false },
+      { code: 'weekly_goal', target: 3, progress: 1, done: false },
+    ]);
+  });
+
+  it('caps progress at the target', () => {
+    const awards = Array.from({ length: 6 }, () => ({ rule: 'new_correct', localDate: TODAY }));
+    expect(challengeProgress(chosen, awards, credits(0, 5), TODAY)[1]).toEqual({
+      code: 'learn_new',
+      target: 3,
+      progress: 3,
+      done: true,
+    });
+  });
+
+  it('keys each challenge by person, company and week', () => {
+    expect(challengeAwardKey('u', 'c', '2026-11-23', 'reviews')).toBe(
+      'challenge:u:c:2026-11-23:reviews',
+    );
+  });
+});
+
+describe('professionalRank', () => {
+  const area = (total: number, assessed: number, recall: number | null) => ({
+    total,
+    assessed,
+    recall,
+  });
+
+  it('starts everyone at Beginner', () => {
+    expect(professionalRank([])).toMatchObject({ code: 'beginner', coverage: 0, recall: 0 });
+    expect(professionalRank([area(10, 0, null)]).next).toEqual({
+      name: 'Developing',
+      coverage: 0.3,
+      recall: 0.7,
+    });
+  });
+
+  it('needs both coverage and recall for a rank', () => {
+    expect(professionalRank([area(10, 9, 0.75)]).code).toBe('developing');
+    expect(professionalRank([area(10, 5, 0.95)]).code).toBe('developing');
+    expect(professionalRank([area(10, 6, 0.8)]).code).toBe('proficient');
+  });
+
+  it('weights recall by how much of each area is assessed', () => {
+    const rank = professionalRank([area(10, 9, 0.95), area(10, 9, 0.85)]);
+    expect(rank.coverage).toBeCloseTo(0.9);
+    expect(rank.recall).toBeCloseTo(0.9);
+    expect(rank).toMatchObject({ code: 'expert', next: null });
   });
 });

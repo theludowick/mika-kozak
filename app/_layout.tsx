@@ -55,10 +55,6 @@ export default function RootLayout() {
                 options={{ title: 'Menu Item', headerBackTitle: 'Menu' }}
               />
               <Stack.Screen
-                name="quiz/results"
-                options={{ title: 'Results', headerBackTitle: 'Quiz' }}
-              />
-              <Stack.Screen
                 name="sop/edit/[versionId]"
                 options={{ headerBackTitle: 'Versions' }}
               />

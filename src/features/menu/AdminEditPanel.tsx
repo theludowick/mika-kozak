@@ -38,7 +38,6 @@ import { resizeImageUrl } from '../../utils/imageUtils';
 import { updateMenuItem } from '../../services/menuService';
 import { useCategories } from '../../services/categoryService';
 import { QUERY_KEYS } from '../../constants/queryKeys';
-import { QuizQuestionsPanel } from '../quiz/admin/QuizQuestionsPanel';
 import { showAppAlert } from '../../components/ui/AppAlert';
 import { EditHistoryModal } from '../../components/ui/EditHistoryModal';
 import { useEditLock } from '../../services/editLockService';
@@ -405,7 +404,6 @@ export function AdminEditPanel({
 
   // ── Related items sub-screen ──────────────────────────────────────────────
   const [relatedItemsOpen, setRelatedItemsOpen] = useState(false);
-  const [quizPanelOpen, setQuizPanelOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [relatedSearch, setRelatedSearch] = useState('');
 
@@ -463,7 +461,10 @@ export function AdminEditPanel({
       });
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.menuItems });
       // Regenerates this dish's training content if it was generated before and its text changed.
-      if (company) void refreshTrainingContent(company.id, [{ type: 'menu_item', id: item.id }]).catch(() => {});
+      if (company)
+        void refreshTrainingContent(company.id, [{ type: 'menu_item', id: item.id }]).catch(
+          () => {},
+        );
       setSaving(false);
       onSave();
     } catch (e) {
@@ -1037,23 +1038,7 @@ export function AdminEditPanel({
 
       <View style={styles.divider} />
 
-      {/* 7. Quiz questions */}
-      <Text style={styles.sectionHeader}>Quiz Questions</Text>
-      <Touchable style={styles.addPhotoBtn} onPress={() => setQuizPanelOpen(true)}>
-        <Text style={styles.addPhotoBtnText}>Manage Quiz Questions</Text>
-      </Touchable>
-
-      <QuizQuestionsPanel
-        visible={quizPanelOpen}
-        sourceType="menu_item"
-        sourceId={item.id}
-        sourceLabel={item.name}
-        onClose={() => setQuizPanelOpen(false)}
-      />
-
-      <View style={styles.divider} />
-
-      {/* 8. Edit history */}
+      {/* 7. Edit history */}
       <Text style={styles.sectionHeader}>Edit History</Text>
       <Touchable style={styles.addPhotoBtn} onPress={() => setHistoryModalOpen(true)}>
         <Text style={styles.addPhotoBtnText}>View Edit History</Text>
