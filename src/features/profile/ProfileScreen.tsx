@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/AuthContext';
 import { PositionManagementModal } from './PositionManagementModal';
 import { ReportedIssuesModal } from './ReportedIssuesModal';
+import { TrashModal } from './TrashModal';
 import { PeopleModal } from '../people/PeopleModal';
 import { CompaniesModal } from '../people/CompaniesModal';
 import { TrainingContentModal } from '../trainingContent/TrainingContentModal';
@@ -71,6 +72,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
 
   const [showPositionSettings, setShowPositionSettings] = useState(false);
   const [showReportedIssues, setShowReportedIssues]     = useState(false);
+  const [showTrash, setShowTrash]                       = useState(false);
   const [showPeople, setShowPeople]                     = useState(false);
   const [showCompanies, setShowCompanies]               = useState(false);
   const [showTrainingContent, setShowTrainingContent]   = useState(false);
@@ -273,12 +275,13 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
                 <SectionHeader label="REPORTS" />
                 <View style={styles.card}>
                   <SettingsRow label="Reported Issues" onPress={() => setShowReportedIssues(true)} badge={unresolvedCount} />
+                  <SettingsRow label="Trash" onPress={() => setShowTrash(true)} />
                 </View>
 
                 <Text style={styles.adminNote}>
-                  Item, category, and SOP management now live on the Menu and SOP list screens —
-                  tap the ⋯ menu next to the search bar. Quiz stats, achievements, and quiz management
-                  now live on the Quiz tab. Only admins can see admin tools.
+                  Item, category, and SOP management live on the Menu and SOP list screens —
+                  tap the ⋯ menu next to the search bar. Team progress is on Home; questions and
+                  generation are under Training content. Only admins can see admin tools.
                 </Text>
               </>
             )}
@@ -302,6 +305,7 @@ export function ProfileScreen({ visible, onClose }: ProfileScreenProps) {
       <PeopleModal visible={showPeople} onClose={() => setShowPeople(false)} />
       <CompaniesModal visible={showCompanies} onClose={() => setShowCompanies(false)} />
       <TrainingContentModal visible={showTrainingContent} onClose={() => setShowTrainingContent(false)} />
+      <TrashModal visible={showTrash} onClose={() => setShowTrash(false)} />
       <ReportedIssuesModal
         visible={showReportedIssues}
         onClose={() => setShowReportedIssues(false)}

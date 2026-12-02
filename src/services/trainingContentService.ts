@@ -10,7 +10,7 @@ export type SourceType = 'menu_item' | 'sop';
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
 export type QuestionStatus = 'pending_review' | 'active' | 'rejected' | 'retired';
 export type QuestionType =
-  | 'single' | 'multi' | 'true_false' | 'fill_blank' | 'order' | 'scenario' | 'open' | 'image_single';
+  | 'single' | 'multi' | 'true_false' | 'order' | 'scenario' | 'image_single';
 
 export interface GenerationJob {
   id: string;

@@ -91,6 +91,7 @@ async function candidateSources(
     .from('menu_items')
     .select('id, category, name')
     .eq('company_id', companyId)
+    .is('deleted_at', null)
     .neq('category', 'Merch')
     .order('category')
     .order('name');

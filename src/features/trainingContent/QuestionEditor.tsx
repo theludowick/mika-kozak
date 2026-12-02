@@ -41,9 +41,6 @@ export function QuestionEditor({ q, onDone }: { q: ContentQuestion; onDone: () =
   const [steps, setSteps] = useState<string[]>(
     Array.isArray(answer.order) ? (answer.order as string[]) : [],
   );
-  const [modelAnswer, setModelAnswer] = useState<string>(
-    (answer.model_answer as string | undefined) ?? '',
-  );
 
   const hasOptions = q.type === 'single' || q.type === 'scenario' || q.type === 'multi';
 
@@ -93,10 +90,6 @@ export function QuestionEditor({ q, onDone }: { q: ContentQuestion; onDone: () =
       const clean = steps.map((s) => s.trim()).filter(Boolean);
       if (clean.length < 3) return 'An order question needs at least three steps.';
       return { content: { steps: shuffled(clean) }, answer: { order: clean } };
-    }
-    if (q.type === 'open') {
-      if (!modelAnswer.trim()) return 'Write what a good answer covers.';
-      return { content: {}, answer: { model_answer: modelAnswer.trim() } };
     }
     // Photo and custom image questions: wording only.
     return { content: q.content as Record<string, unknown>, answer };
@@ -181,18 +174,6 @@ export function QuestionEditor({ q, onDone }: { q: ContentQuestion; onDone: () =
               onChangeText={(v) => setSteps((prev) => prev.map((x, j) => (j === i ? v : x)))}
             />
           ))}
-        </>
-      )}
-
-      {q.type === 'open' && (
-        <>
-          <Text style={styles.label}>What a good answer covers</Text>
-          <TextInput
-            style={styles.input}
-            value={modelAnswer}
-            onChangeText={setModelAnswer}
-            multiline
-          />
         </>
       )}
 

@@ -22,10 +22,13 @@ export async function submitIssue(
   message: string,
   submittedBy: string,
   submittedByName: string | null,
+  /** What the report is about (047): a dish, an SOP, or a training question. */
+  itemType: 'menu_item' | 'sop' | 'question' = 'menu_item',
 ) {
   const { error } = await supabase.from('reported_issues').insert({
     item_id: itemId,
     item_name: itemName,
+    item_type: itemType,
     message: message.trim(),
     submitted_by: submittedBy,
     submitted_by_name: submittedByName,

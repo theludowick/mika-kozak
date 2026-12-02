@@ -1025,7 +1025,7 @@ export function SopViewerScreen({
                   setFocusedId(nb.id);
                 }}
               >
-                <Text style={styles.ghostBlockText}>Enter text or click "/" for commands…</Text>
+                <Text style={styles.ghostBlockText}>Enter text or click “/” for commands…</Text>
               </Touchable>
             )}
           </Pressable>

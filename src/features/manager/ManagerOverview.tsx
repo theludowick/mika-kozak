@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { TrainingContentModal } from '../trainingContent/TrainingContentModal';
 import {
   pct,
+  useAttentionAct,
   useManagerScope,
   useTeamOverview,
   type AttentionItem,
@@ -33,6 +34,7 @@ import {
 
 const ATTENTION_ICONS: Record<AttentionItem['kind'], string> = {
   critical_gap: '⚠️',
+  overdue_assignment: '⏰',
   topic_gap: '📉',
   unclear_question: '❓',
   reported_issue: '🚩',
@@ -54,6 +56,9 @@ export function ManagerOverview({ header }: { header?: React.ReactNode }) {
   const [contentOpen, setContentOpen] = useState(false);
   const { data: scope, error: scopeError } = useManagerScope();
   const { data, isLoading, error } = useTeamOverview(filters);
+  const act = useAttentionAct();
+  const screenFor = (screen: AttentionItem['link']['screen']) =>
+    screen === 'issues' ? '/manage/issues' : screen === 'training' ? '/manage/training' : '/manage/knowledge';
   const params = filtersToParams(filters);
   const go = (pathname: string, extra: Record<string, string> = {}) =>
     router.push({ pathname: pathname as never, params: { ...params, ...extra } });
@@ -141,26 +146,60 @@ export function ManagerOverview({ header }: { header?: React.ReactNode }) {
                 <Text style={ui.cardText}>Nothing needs you right now. ✓</Text>
               ) : (
                 data.attention.map((item, i) => (
-                  <Touchable
-                    key={`${item.kind}:${item.key}`}
-                    feedback="tint"
-                    onPress={() =>
-                      go(
-                        item.link.screen === 'issues' ? '/manage/issues' : '/manage/knowledge',
-                        item.link.params,
-                      )
-                    }
-                    style={[styles.attention, i > 0 && ui.rowDivider]}
-                  >
-                    <Text style={styles.attentionIcon}>{ATTENTION_ICONS[item.kind]}</Text>
-                    <View style={ui.grow}>
-                      <Text style={ui.cardTitle} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      <Text style={ui.hint}>{item.detail}</Text>
+                  <View key={`${item.kind}:${item.key}`} style={i > 0 && ui.rowDivider}>
+                    <Touchable
+                      feedback="tint"
+                      onPress={() => go(screenFor(item.link.screen), item.link.params)}
+                      style={styles.attention}
+                    >
+                      <Text style={styles.attentionIcon}>{ATTENTION_ICONS[item.kind]}</Text>
+                      <View style={ui.grow}>
+                        <Text style={ui.cardTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <Text style={ui.hint}>
+                          {item.detail}
+                          {item.snoozed ? ' · snoozed' : ''}
+                        </Text>
+                      </View>
+                      <Text style={styles.chevron}>›</Text>
+                    </Touchable>
+                    <View style={styles.attentionActions}>
+                      {item.kind === 'critical_gap' && (
+                        <LinkText
+                          label="Assign refresher"
+                          onPress={() =>
+                            go('/manage/assign', { unitIds: item.key, label: item.title })
+                          }
+                        />
+                      )}
+                      {!item.snoozed && (
+                        <LinkText
+                          label="Snooze 7 days"
+                          onPress={() => act.mutate({ key: item.key, kind: item.kind, act: 'snooze' })}
+                        />
+                      )}
+                      {item.snoozed && (
+                        <LinkText
+                          label="Unsnooze"
+                          onPress={() => act.mutate({ key: item.key, kind: item.kind, act: 'clear' })}
+                        />
+                      )}
+                      {item.kind !== 'critical_gap' && (
+                        <LinkText
+                          label="Dismiss"
+                          onPress={() =>
+                            act.mutate({
+                              key: item.key,
+                              kind: item.kind,
+                              fingerprint: item.fingerprint,
+                              act: 'dismiss',
+                            })
+                          }
+                        />
+                      )}
                     </View>
-                    <Text style={styles.chevron}>›</Text>
-                  </Touchable>
+                  </View>
                 ))
               )}
             </View>
@@ -229,6 +268,8 @@ export function ManagerOverview({ header }: { header?: React.ReactNode }) {
             <LinkText label="Team" onPress={() => go('/manage/team')} />
             <LinkText label="Knowledge" onPress={() => go('/manage/knowledge')} />
             <LinkText label="Issues" onPress={() => go('/manage/issues')} />
+            <LinkText label="Assigned training" onPress={() => go('/manage/training')} />
+            <LinkText label="Practical skills" onPress={() => go('/manage/skills')} />
             {isAdmin && <LinkText label="Training content" onPress={() => setContentOpen(true)} />}
           </View>
           <Text style={ui.hint}>
@@ -253,6 +294,7 @@ const styles = StyleSheet.create({
   attention: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   attentionIcon: { fontSize: 18 },
   chevron: { fontSize: 22, color: C.textMuted },
+  attentionActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginLeft: 30 },
   topic: { gap: 6 },
   topicRecall: { fontSize: 15, fontFamily: FONT.bold, color: C.text },
   trend: { flexDirection: 'row', alignItems: 'center', gap: 10 },

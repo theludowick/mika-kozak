@@ -1,5 +1,10 @@
 import {
+  assignmentProgress,
+  attentionVisibility,
+  canConfirmRank,
+  dueState,
   overallStats,
+  reminderToSend,
   rankAttention,
   readiness,
   readinessRules,
@@ -108,5 +113,78 @@ describe('rankAttention', () => {
     const ranked = rankAttention([...many, item('critical_gap', 'allergen', 2)], 6);
     expect(ranked).toHaveLength(6);
     expect(ranked[0]!.key).toBe('allergen');
+  });
+});
+
+describe('assignments', () => {
+  it('places a due date relative to today', () => {
+    expect(dueState('2026-12-10', '2026-12-02')).toBe('upcoming');
+    expect(dueState('2026-12-03', '2026-12-02')).toBe('due_soon');
+    expect(dueState('2026-12-02', '2026-12-02')).toBe('due_today');
+    expect(dueState('2026-12-01', '2026-12-02')).toBe('overdue');
+  });
+
+  it('counts only assigned facts the person trains on', () => {
+    expect(assignmentProgress(['a', 'b', 'c'], new Set(['a', 'b']), new Set(['a']))).toEqual({
+      done: 1,
+      total: 2,
+      complete: false,
+    });
+    expect(assignmentProgress(['a', 'b'], new Set(['a', 'b']), new Set(['a', 'b']))).toEqual({
+      done: 2,
+      total: 2,
+      complete: true,
+    });
+    expect(assignmentProgress(['x'], new Set(['a']), new Set()).complete).toBe(false);
+  });
+
+  it('sends each reminder once, in order, and none once finished', () => {
+    const m = { complete: false, remindedAssigned: false, remindedDue: false, remindedOverdue: false };
+    expect(reminderToSend(m, '2026-12-10', '2026-12-02')).toBe('assigned');
+    const assigned = { ...m, remindedAssigned: true };
+    expect(reminderToSend(assigned, '2026-12-10', '2026-12-02')).toBeNull();
+    expect(reminderToSend(assigned, '2026-12-03', '2026-12-02')).toBe('due');
+    expect(reminderToSend({ ...assigned, remindedDue: true }, '2026-12-03', '2026-12-02')).toBeNull();
+    expect(reminderToSend(assigned, '2026-12-01', '2026-12-02')).toBe('overdue');
+    expect(reminderToSend({ ...assigned, complete: true }, '2026-12-01', '2026-12-02')).toBeNull();
+  });
+});
+
+describe('canConfirmRank', () => {
+  it('needs eligibility, a new rank and every role skill passed', () => {
+    const base = { eligibleRank: 'proficient', confirmed: [], requiredSkills: ['s1', 's2'] };
+    expect(canConfirmRank({ ...base, passedSkills: new Set(['s1']) })).toEqual({
+      ok: false,
+      missingSkills: ['s2'],
+    });
+    expect(canConfirmRank({ ...base, passedSkills: new Set(['s1', 's2']) }).ok).toBe(true);
+    expect(
+      canConfirmRank({ ...base, confirmed: ['proficient'], passedSkills: new Set(['s1', 's2']) }).ok,
+    ).toBe(false);
+    expect(
+      canConfirmRank({ eligibleRank: 'beginner', confirmed: [], requiredSkills: [], passedSkills: new Set() }).ok,
+    ).toBe(false);
+  });
+});
+
+describe('attentionVisibility', () => {
+  const now = new Date('2026-12-02T12:00:00Z');
+
+  it('keeps a dismissal only while the item is unchanged', () => {
+    const state = { status: 'dismissed' as const, fingerprint: '3', until: null };
+    expect(attentionVisibility('topic_gap', '3', state, now)).toBe('hidden');
+    expect(attentionVisibility('topic_gap', '5', state, now)).toBe('shown');
+  });
+
+  it('keeps a snooze until its date', () => {
+    const later = { status: 'snoozed' as const, fingerprint: '', until: '2026-12-09T12:00:00Z' };
+    const past = { ...later, until: '2026-12-01T12:00:00Z' };
+    expect(attentionVisibility('reported_issue', 'x', later, now)).toBe('hidden');
+    expect(attentionVisibility('reported_issue', 'x', past, now)).toBe('shown');
+  });
+
+  it('never hides a critical gap', () => {
+    const state = { status: 'dismissed' as const, fingerprint: '2', until: null };
+    expect(attentionVisibility('critical_gap', '2', state, now)).toBe('snoozed');
   });
 });

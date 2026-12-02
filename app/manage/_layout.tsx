@@ -25,6 +25,9 @@ export default function ManageLayout() {
       <Stack.Screen name="person/[userId]" options={{ title: 'Person' }} />
       <Stack.Screen name="knowledge" options={{ title: 'Knowledge' }} />
       <Stack.Screen name="issues" options={{ title: 'Issues' }} />
+      <Stack.Screen name="training" options={{ title: 'Assigned training' }} />
+      <Stack.Screen name="assign" options={{ title: 'Assign training' }} />
+      <Stack.Screen name="skills" options={{ title: 'Practical skills' }} />
     </Stack>
   );
 }

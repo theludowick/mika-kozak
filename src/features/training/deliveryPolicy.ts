@@ -1,9 +1,9 @@
 // What staff are shown, and how — shared by the current Quiz player and the
 // Phase 3 Train player.
 //
-// 1. Retired types. Open-answer and typed fill-in-the-blank questions are no
-//    longer delivered, including ones generated before the rules dropped
-//    them (the engine no longer writes them; old rows may still exist).
+// 1. Retired types. Open-answer and typed fill-in-the-blank questions are
+//    never delivered. The database no longer allows them (041); this stays as
+//    a guard in case a stale row ever reaches the player.
 //
 // 2. Delayed reveal. For about a third of the questions that can stand on
 //    their own, the player first shows only the question and a "Show answer

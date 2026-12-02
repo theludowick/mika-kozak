@@ -96,7 +96,8 @@ export function readinessRules(settings: unknown): ReadinessRules {
 // ── Needs your attention ─────────────────────────────────────────────────────
 
 export type AttentionKind =
-  'critical_gap' | 'topic_gap' | 'unclear_question' | 'reported_issue' | 'pending_review';
+  'critical_gap' | 'topic_gap' | 'unclear_question' | 'reported_issue' | 'pending_review'
+  | 'overdue_assignment';
 
 export interface AttentionItem {
   kind: AttentionKind;
@@ -107,16 +108,21 @@ export interface AttentionItem {
   /** How many people (or issues/questions) it affects. */
   count: number;
   /** Where its evidence lives in the app. */
-  link: { screen: 'knowledge' | 'issues'; params: Record<string, string> };
+  link: { screen: 'knowledge' | 'issues' | 'training'; params: Record<string, string> };
+  /** Changes when the item does — a dismissal only holds while it matches. */
+  fingerprint?: string;
+  /** Shown, but a manager snoozed it (critical gaps can't be hidden). */
+  snoozed?: boolean;
 }
 
 /** Lower comes first: safety before knowledge gaps before content housekeeping. */
 const KIND_ORDER: Record<AttentionKind, number> = {
   critical_gap: 0,
-  topic_gap: 1,
-  unclear_question: 2,
-  reported_issue: 3,
-  pending_review: 4,
+  overdue_assignment: 1,
+  topic_gap: 2,
+  unclear_question: 3,
+  reported_issue: 4,
+  pending_review: 5,
 };
 
 /** A topic counts as a gap when recall over its assessed facts is below this… */
@@ -138,4 +144,108 @@ export function rankAttention(items: AttentionItem[], limit = 6): AttentionItem[
   return [...items]
     .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || b.count - a.count)
     .slice(0, limit);
+}
+
+// ── Assignments ──────────────────────────────────────────────────────────────
+
+export type DueState = 'upcoming' | 'due_soon' | 'due_today' | 'overdue';
+
+function dayDiff(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Where a due date stands relative to today (both YYYY-MM-DD, local). */
+export function dueState(dueDate: string, today: string): DueState {
+  const days = dayDiff(today, dueDate);
+  if (days < 0) return 'overdue';
+  if (days === 0) return 'due_today';
+  if (days === 1) return 'due_soon';
+  return 'upcoming';
+}
+
+/**
+ * One person's progress on an assignment: the assigned facts they train on,
+ * and how many they've answered correctly since it was assigned.
+ */
+export function assignmentProgress(
+  assignedUnits: string[],
+  trainable: Set<string>,
+  correctSince: Set<string>,
+): { done: number; total: number; complete: boolean } {
+  const mine = assignedUnits.filter((id) => trainable.has(id));
+  const done = mine.filter((id) => correctSince.has(id)).length;
+  return { done, total: mine.length, complete: mine.length > 0 && done === mine.length };
+}
+
+export type Reminder = 'assigned' | 'due' | 'overdue';
+
+/**
+ * Which reminder email is owed now, if any — each goes out once: when
+ * assigned, the day before it's due, and the day after it's missed.
+ * Nothing once the person has finished.
+ */
+export function reminderToSend(
+  member: {
+    complete: boolean;
+    remindedAssigned: boolean;
+    remindedDue: boolean;
+    remindedOverdue: boolean;
+  },
+  dueDate: string,
+  today: string,
+): Reminder | null {
+  if (member.complete) return null;
+  if (!member.remindedAssigned) return 'assigned';
+  const days = dayDiff(today, dueDate);
+  if (days < 0 && !member.remindedOverdue) return 'overdue';
+  if (days >= 0 && days <= 1 && !member.remindedDue) return 'due';
+  return null;
+}
+
+// ── Rank confirmation ────────────────────────────────────────────────────────
+
+/**
+ * A manager can confirm a rank once the person is eligible for it and has
+ * passed every practical skill for their role. Beginner is never confirmed.
+ */
+export function canConfirmRank(input: {
+  eligibleRank: string;
+  confirmed: string[];
+  requiredSkills: string[];
+  passedSkills: Set<string>;
+}): { ok: boolean; missingSkills: string[] } {
+  const missingSkills = input.requiredSkills.filter((id) => !input.passedSkills.has(id));
+  const ok =
+    input.eligibleRank !== 'beginner' &&
+    !input.confirmed.includes(input.eligibleRank) &&
+    missingSkills.length === 0;
+  return { ok, missingSkills };
+}
+
+// ── Dismissed and snoozed attention items ────────────────────────────────────
+
+export interface AttentionState {
+  status: 'dismissed' | 'snoozed';
+  fingerprint: string;
+  until: string | null;
+}
+
+/**
+ * Whether an attention item is hidden. A dismissal holds until the item
+ * changes (its fingerprint); a snooze until its date. Critical gaps are
+ * never hidden — at most they show as snoozed.
+ */
+export function attentionVisibility(
+  kind: AttentionKind,
+  fingerprint: string,
+  state: AttentionState | undefined,
+  now: Date,
+): 'shown' | 'snoozed' | 'hidden' {
+  if (!state) return 'shown';
+  const active =
+    state.status === 'dismissed'
+      ? state.fingerprint === fingerprint
+      : !!state.until && Date.parse(state.until) > now.getTime();
+  if (!active) return 'shown';
+  return kind === 'critical_gap' ? 'snoozed' : 'hidden';
 }

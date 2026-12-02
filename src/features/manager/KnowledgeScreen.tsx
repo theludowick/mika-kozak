@@ -49,7 +49,7 @@ export function KnowledgeScreen() {
   const drill = (next: KnowledgeQuery) =>
     router.push({
       pathname: '/manage/knowledge' as never,
-      params: { ...filtersToParams(filters), ...withoutEmpty(next) },
+      params: { ...filtersToParams(filters), ...withoutEmpty({ ...next }) },
     });
   const openPerson = (userId: string) => router.push(`/manage/person/${userId}` as never);
 
@@ -68,6 +68,26 @@ export function KnowledgeScreen() {
           <Text style={styles.title}>{data.title}</Text>
           {data.level === 'unit' && data.rows[0]?.source && (
             <SourceLink source={data.rows[0].source} />
+          )}
+          {data.level !== 'area' && (
+            <LinkText
+              label="Assign this as training →"
+              onPress={() =>
+                router.push({
+                  pathname: '/manage/assign' as never,
+                  params: {
+                    ...filtersToParams(filters),
+                    ...withoutEmpty({
+                      area: query.area,
+                      topic: query.topic,
+                      source: query.source,
+                      unitIds: query.unitId,
+                    }),
+                    label: data.title,
+                  },
+                })
+              }
+            />
           )}
 
           {data.rows.length === 0 ? (
@@ -171,7 +191,7 @@ export function KnowledgeScreen() {
   );
 }
 
-function withoutEmpty(q: KnowledgeQuery): Record<string, string> {
+function withoutEmpty(q: { [key: string]: string | undefined }): Record<string, string> {
   return Object.fromEntries(Object.entries(q).filter(([, v]) => !!v)) as Record<string, string>;
 }
 

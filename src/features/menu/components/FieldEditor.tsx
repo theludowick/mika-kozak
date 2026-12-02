@@ -189,7 +189,7 @@ export function FieldEditor({
         <View style={styles.overrideNotice}>
           <Text style={styles.overrideNoticeText}>
             ⚑ {nameOf(selectedLocation)} has a custom override — editing the base text below
-            won't affect what that location displays
+            won’t affect what that location displays
           </Text>
         </View>
       )}

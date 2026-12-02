@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../auth/AuthContext';
 import { ManagerOverview } from '../manager/ManagerOverview';
+import { DUE_TEXT, shortDate } from '../training/TrainHomeScreen';
 import { FilterChip } from '../../components/ui/FilterChip';
 import { useLocation } from '../../contexts/LocationContext';
 import { useMenuItems } from '../../services/menuService';
@@ -391,6 +392,8 @@ function TrainingCard({
   style?: object;
 }) {
   const open = train?.openSession;
+  // The most urgent assignment, as a nudge (overdue first, then soonest due).
+  const urgent = [...(train?.assignments ?? [])].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   return (
     <Touchable style={[styles.quizDayCard, style]} onPress={onPress}>
       <Text style={styles.quizDayLabel}>TODAY’S TRAINING</Text>
@@ -401,6 +404,13 @@ function TrainingCard({
             ? '✓ Done for today'
             : 'Start today’s training'}
       </Text>
+      {urgent && (
+        <Text style={[styles.assignedNudge, urgent.due === 'overdue' && styles.assignedLate]}>
+          {urgent.due === 'overdue' ? '⏰ Overdue: ' : 'Assigned: '}
+          {urgent.title} · {urgent.done}/{urgent.total}
+          {urgent.due === 'overdue' ? '' : ` · ${DUE_TEXT[urgent.due]} ${shortDate(urgent.dueDate)}`}
+        </Text>
+      )}
       <Text style={styles.quizDayArrow}>→</Text>
     </Touchable>
   );
@@ -625,6 +635,9 @@ function DesktopDashboard({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  // On the dark card: gold reads well; overdue is marked by ⏰ and the wording.
+  assignedNudge: { fontSize: 12.5, fontFamily: FONT.semiBold, color: C.gold, marginTop: 4 },
+  assignedLate: { fontFamily: FONT.bold },
   viewToggle: { flexDirection: 'row', gap: 8 },
   viewToggleBar: {
     paddingHorizontal: 16,

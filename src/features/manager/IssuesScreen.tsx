@@ -56,16 +56,41 @@ export function IssuesScreen() {
           ) : (
             open.map((issue, i) => (
               <View key={issue.id} style={[styles.issue, i > 0 && ui.rowDivider]}>
-                <Text style={ui.cardTitle}>{issue.item_name}</Text>
+                <Text style={ui.cardTitle}>
+                  {issue.item_type === 'question' ? 'Training question: ' : ''}
+                  {issue.item_name}
+                </Text>
                 <Text style={ui.cardText}>{issue.message}</Text>
                 <Text style={ui.hint}>
                   {issue.submitted_by_name ?? 'Someone'} · {when(issue.created_at)}
                 </Text>
                 <View style={styles.actions}>
-                  <LinkText
-                    label="Go to item →"
-                    onPress={() => router.push(`/menu/${issue.item_id}` as never)}
-                  />
+                  {issue.item_type === 'question' ? (
+                    issue.unitId ? (
+                      <LinkText
+                        label="Open the question →"
+                        onPress={() =>
+                          router.push({
+                            pathname: '/manage/knowledge' as never,
+                            params: { unitId: issue.unitId! },
+                          })
+                        }
+                      />
+                    ) : (
+                      <View />
+                    )
+                  ) : (
+                    <LinkText
+                      label="Go to item →"
+                      onPress={() =>
+                        router.push(
+                          (issue.item_type === 'sop'
+                            ? `/sop/${issue.item_id}`
+                            : `/menu/${issue.item_id}`) as never,
+                        )
+                      }
+                    />
+                  )}
                   <Button
                     label="Mark as done"
                     variant="secondary"

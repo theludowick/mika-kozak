@@ -30,10 +30,8 @@ const TYPE_LABELS: Record<ContentQuestion['type'], string> = {
   single: 'Choose one',
   multi: 'Choose multiple',
   true_false: 'True / false',
-  fill_blank: 'Fill in the blank',
   order: 'Put in order',
   scenario: 'Scenario',
-  open: 'Open answer',
   image_single: 'Photo',
 };
 
@@ -408,9 +406,6 @@ function QuestionView({ q }: { q: ContentQuestion }) {
             <Text key={s} style={styles.option}>{i + 1}. {s}</Text>
           ))}
           {q.type === 'true_false' && <Text style={styles.optionCorrect}>✓ {answer.value ? 'True' : 'False'}</Text>}
-          {q.type === 'open' && typeof answer.model_answer === 'string' && (
-            <Text style={styles.option}>Model answer: {answer.model_answer}</Text>
-          )}
           {q.explanation ? <Text style={styles.explanation}>{q.explanation}</Text> : null}
           {rejected && q.validation?.issue && <Text style={styles.rejectReason}>Why rejected: {q.validation.issue}</Text>}
 

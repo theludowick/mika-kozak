@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Touchable } from '../../components/ui/Touchable';
@@ -7,6 +7,8 @@ import { Button } from '../../components/ui/Button';
 import { showAppAlert } from '../../components/ui/AppAlert';
 import { C, FONT, LABEL } from '../../constants/theme';
 import { isDelayedRevealEligible, shouldDelayReveal } from './deliveryPolicy';
+import { useAuth } from '../auth/AuthContext';
+import { submitIssue } from '../../services/reportedIssuesService';
 import {
   submitAnswer,
   type AnswerKey,
@@ -186,7 +188,13 @@ function QuestionView({
       )}
 
       {sending && <ActivityIndicator color={C.primary} style={styles.spinner} />}
-      {result && <Feedback result={result} source={item.source} />}
+      {result && (
+        <Feedback
+          result={result}
+          source={item.source}
+          question={{ id: item.questionId, prompt: item.prompt }}
+        />
+      )}
     </View>
   );
 }
@@ -383,7 +391,15 @@ function OrderSteps({
 
 // ── Feedback ─────────────────────────────────────────────────────────────────
 
-function Feedback({ result, source }: { result: AnswerResult; source: SourceRef }) {
+function Feedback({
+  result,
+  source,
+  question,
+}: {
+  result: AnswerResult;
+  source: SourceRef;
+  question: { id: string; prompt: string };
+}) {
   return (
     <View style={[styles.feedback, result.correct ? styles.feedbackGood : styles.feedbackBad]}>
       <Text style={styles.feedbackTitle}>
@@ -395,6 +411,71 @@ function Feedback({ result, source }: { result: AnswerResult; source: SourceRef 
         <Text style={styles.feedbackHint}>This one will come back later in a different form.</Text>
       )}
       <SourceLink source={source} />
+      <ReportProblem key={question.id} question={question} />
+    </View>
+  );
+}
+
+/** Flag a wrong or unclear question; it lands in the managers' Issues list. */
+function ReportProblem({ question }: { question: { id: string; prompt: string } }) {
+  const { user, fullName } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  if (state === 'sent') {
+    return <Text style={styles.reportDone}>Thanks — your manager will take a look.</Text>;
+  }
+  if (!open) {
+    return (
+      <Touchable feedback="tint" onPress={() => setOpen(true)} style={styles.source}>
+        <Text style={styles.reportLink}>Report a problem with this question</Text>
+      </Touchable>
+    );
+  }
+  const send = async () => {
+    if (!user || !text.trim()) return;
+    setState('sending');
+    try {
+      await submitIssue(
+        question.id,
+        question.prompt.slice(0, 140),
+        text,
+        user.id,
+        fullName ?? null,
+        'question',
+      );
+      setState('sent');
+    } catch (e) {
+      setState('idle');
+      showAppAlert('Couldn’t send the report', (e as Error).message);
+    }
+  };
+  return (
+    <View style={styles.report}>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        placeholder="What’s wrong? e.g. the answer is out of date"
+        placeholderTextColor={C.textMuted}
+        style={styles.reportInput}
+        multiline
+        autoFocus
+      />
+      <View style={styles.reportActions}>
+        <Button
+          label="Send"
+          onPress={() => void send()}
+          loading={state === 'sending'}
+          disabled={!text.trim() || state === 'sending'}
+          style={styles.reportButton}
+        />
+        <Button
+          label="Cancel"
+          variant="secondary"
+          onPress={() => setOpen(false)}
+          style={styles.reportButton}
+        />
+      </View>
     </View>
   );
 }
@@ -533,6 +614,24 @@ const styles = StyleSheet.create({
   correctOrder: { marginTop: 12, gap: 2 },
   source: { alignSelf: 'flex-start', paddingVertical: 4, borderRadius: 6 },
   sourceText: { fontSize: 13, fontFamily: FONT.semiBold, color: C.primary },
+  reportLink: { fontSize: 12.5, fontFamily: FONT.medium, color: C.textSub },
+  reportDone: { fontSize: 12.5, fontFamily: FONT.medium, color: C.textSub, marginTop: 4 },
+  report: { gap: 8, marginTop: 6 },
+  reportInput: {
+    minHeight: 60,
+    backgroundColor: C.surface,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 14,
+    fontFamily: FONT.regular,
+    color: C.text,
+    textAlignVertical: 'top',
+  },
+  reportActions: { flexDirection: 'row', gap: 10 },
+  reportButton: { flex: 1 },
   footer: {
     padding: 16,
     borderTopWidth: 1,

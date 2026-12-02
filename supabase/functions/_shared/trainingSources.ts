@@ -138,6 +138,7 @@ export async function loadMenuSource(
       'id, company_id, name, category, sub_category, locations, overrides, ingredients_blocks, description_blocks, presentation_blocks, takeout_blocks, facts_blocks, upsell_blocks',
     )
     .eq('id', id)
+    .is('deleted_at', null) // a trashed dish (046) counts as gone
     .maybeSingle();
   if (!row) return null;
   const item = row as MenuRow;

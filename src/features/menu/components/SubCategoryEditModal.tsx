@@ -142,7 +142,7 @@ export function SubCategoryEditModal({ visible, categories, items, onClose }: Su
         {selectedCategory ? (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
             {subCategories.length === 0 && (
-              <Text style={styles.emptyText}>No sub-categories in "{selectedCategory}" yet.</Text>
+              <Text style={styles.emptyText}>No sub-categories in “{selectedCategory}” yet.</Text>
             )}
             {subCategories.map((subCat) => {
               const isEditing = editing?.oldName === subCat;

@@ -30,12 +30,21 @@ export interface ManagerScope {
 }
 
 export interface AttentionItem {
-  kind: 'critical_gap' | 'topic_gap' | 'unclear_question' | 'reported_issue' | 'pending_review';
+  kind:
+    | 'critical_gap'
+    | 'overdue_assignment'
+    | 'topic_gap'
+    | 'unclear_question'
+    | 'reported_issue'
+    | 'pending_review';
   key: string;
   title: string;
   detail: string;
   count: number;
-  link: { screen: 'knowledge' | 'issues'; params: Record<string, string> };
+  link: { screen: 'knowledge' | 'issues' | 'training'; params: Record<string, string> };
+  fingerprint?: string;
+  /** A manager snoozed it (critical gaps stay visible). */
+  snoozed?: boolean;
 }
 
 export interface TeamOverview {
@@ -55,6 +64,7 @@ export interface TeamOverview {
     openItems: number;
   };
   attention: AttentionItem[];
+  assignments: { active: number; people: number; completed: number; overdue: number };
   distribution: Record<Readiness, number>;
   topics: {
     topic: string;
@@ -154,6 +164,58 @@ export interface PersonDetail {
   rank: ProRank;
   progress: LevelInfo;
   achievements: (Achievement & { unlockedAt: string | null })[];
+  assigned: {
+    id: string;
+    title: string;
+    dueDate: string;
+    due: DueState;
+    done: number;
+    total: number;
+    complete: boolean;
+  }[];
+  rankStatus: {
+    eligible: ProRank;
+    confirmed: { code: string; name: string } | null;
+    canConfirm: boolean;
+    missingSkills: string[];
+    skills: {
+      id: string;
+      name: string;
+      description: string;
+      passed: boolean;
+      latest: { result: 'passed' | 'needs_work'; notes: string; at: string } | null;
+    }[];
+    roleNames: string[];
+  };
+}
+
+export type DueState = 'upcoming' | 'due_soon' | 'due_today' | 'overdue';
+
+export interface AssignmentSummary {
+  id: string;
+  title: string;
+  dueDate: string;
+  due: DueState;
+  createdAt: string;
+  people: { userId: string; name: string; done: number; total: number; complete: boolean }[];
+  completed: number;
+  overdue: number;
+}
+
+/** What to assign: an area, a topic, a dish/SOP (source key), or specific facts. */
+export interface AssignTarget {
+  area?: Area;
+  topic?: string;
+  source?: string;
+  unitIds?: string[];
+}
+
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  roles: string[];
+  is_active: boolean;
 }
 
 export interface KnowledgeQuery {
@@ -192,6 +254,9 @@ export interface IssuesView {
     id: string;
     item_id: string;
     item_name: string;
+    item_type: 'menu_item' | 'sop' | 'question';
+    /** For a reported question: its fact, to open in Knowledge. */
+    unitId: string | null;
     message: string;
     submitted_by_name: string | null;
     resolved: boolean;
@@ -244,6 +309,75 @@ export function useKnowledgeView(filters: TeamFilters, query: KnowledgeQuery) {
 
 export function useIssuesView() {
   return useManagerQuery<IssuesView>('issues', {});
+}
+
+export function useAssignments(filters: TeamFilters) {
+  return useManagerQuery<{ assignments: AssignmentSummary[] }>('assignments', {
+    locations: filters.locations,
+    position: filters.position,
+  });
+}
+
+export function useSkills() {
+  return useManagerQuery<{ skills: Skill[] }>('skills', {});
+}
+
+/** Any manager action; refreshes every manager view (and Train home) after. */
+function useManagerAction<T, R = unknown>(action: string) {
+  const { company } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: T) =>
+      invoke<R>({ action, companyId: company!.id, ...(input as Record<string, unknown>) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['manager'] });
+      void queryClient.invalidateQueries({ queryKey: ['training'] });
+    },
+  });
+}
+
+export function useAssign() {
+  return useManagerAction<
+    {
+      target: AssignTarget;
+      userIds?: string[];
+      locations?: string[];
+      position?: string;
+      dueDate: string;
+      title?: string;
+    },
+    { id: string; people: number; facts: number; emailed: number }
+  >('assign');
+}
+
+export function useCancelAssignment() {
+  return useManagerAction<{ assignmentId: string }>('cancelAssignment');
+}
+
+export function useSaveSkill() {
+  return useManagerAction<{
+    skill: { id?: string; name: string; description?: string; roles?: string[]; isActive?: boolean };
+  }>('saveSkill');
+}
+
+export function useSignoff() {
+  return useManagerAction<
+    { userId: string; skillId: string; result: 'passed' | 'needs_work'; notes?: string },
+    { ok: true; xp: number }
+  >('signoff');
+}
+
+export function useConfirmRank() {
+  return useManagerAction<{ userId: string }, { ok: true; rank: string }>('confirmRank');
+}
+
+export function useAttentionAct() {
+  return useManagerAction<{
+    key: string;
+    kind: AttentionItem['kind'];
+    fingerprint?: string;
+    act: 'dismiss' | 'snooze' | 'clear';
+  }>('attention');
 }
 
 export function useResolveIssue() {

@@ -189,6 +189,8 @@ export function planSession(input: {
   seed: string;
   mode: 'today' | 'practice';
   size?: number;
+  /** Assigned facts not finished yet — they come first, up to half the session. */
+  priority?: Set<string>;
 }): PlanItem[] {
   const size = input.size ?? SESSION_SIZE;
   const random = seededRandom(input.seed);
@@ -251,6 +253,21 @@ export function planSession(input: {
     }
   };
 
+  // Assigned training first (today's session only): facts not met yet as
+  // lesson + question, the rest as a review, filling at most half the session.
+  if (input.mode === 'today' && input.priority?.size) {
+    const assigned = units.filter((u) => input.priority!.has(u.unitId)).sort(byImportance);
+    const budget = Math.ceil(size / 2);
+    const start = slots;
+    const queue: [UnitCandidate, PlanRole][] = [
+      ...assigned.filter((u) => !known(u)).map((u): [UnitCandidate, PlanRole] => [u, 'new']),
+      ...assigned.filter((u) => known(u)).map((u): [UnitCandidate, PlanRole] => [u, 'review']),
+    ];
+    for (const [u, role] of queue) {
+      if (start - slots + cost(u, role) > budget) continue;
+      take([u], role, 1);
+    }
+  }
   take(due, 'review', quota.review);
   take(weak, 'weak', quota.weak);
   take(fresh, 'new', quota.fresh);

@@ -141,7 +141,18 @@ export interface TrainHome {
   streak?: StreakInfo;
   achievements?: (Achievement & { unlockedAt: string | null })[];
   challenges?: WeeklyChallenge[];
-  rank?: ProRank;
+  rank?: ProRank & { confirmed?: { code: string; name: string; at: string } | null };
+  /** Training a manager assigned, not finished yet. */
+  assignments?: TrainAssignment[];
+}
+
+export interface TrainAssignment {
+  id: string;
+  title: string;
+  dueDate: string;
+  due: 'upcoming' | 'due_soon' | 'due_today' | 'overdue';
+  done: number;
+  total: number;
 }
 
 export interface SessionResult {

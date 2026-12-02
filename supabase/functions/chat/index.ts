@@ -156,6 +156,7 @@ Deno.serve(async (req) => {
       'id, name, category, sub_category, locations, ingredients_blocks, description_blocks, presentation_blocks, takeout_blocks, facts_blocks, overrides, menu_item_photos(image_url, locations, sort_order)',
     )
     .eq('company_id', companyId)
+    .is('deleted_at', null)
     .or(`locations.eq.{},locations.cs.{${location}}`)
     .order('category')
     .order('name');

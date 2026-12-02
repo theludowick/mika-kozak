@@ -24,8 +24,11 @@ import {
   ACHIEVEMENTS,
   challengeProgress,
   CHALLENGES,
+  ENGAGEMENT_RULES_VERSION,
   levelFor,
+  PRO_RANKS,
   professionalRank,
+  XP,
   WEEKLY_GOAL,
   weeklyStreak,
   weekStart,
@@ -46,6 +49,17 @@ import {
   type UnitRow,
 } from '../_shared/knowledgeStats.ts';
 import {
+  assignmentProgressFor,
+  loadActiveAssignments,
+  type AssignmentRow,
+  type MemberRow,
+} from '../_shared/assignments.ts';
+import {
+  attentionVisibility,
+  canConfirmRank,
+  dueState,
+  reminderToSend,
+  type AttentionState,
   CRITICAL_GAP_MIN_PEOPLE,
   CRITICAL_OVERDUE_DAYS,
   overallStats,
@@ -91,7 +105,23 @@ type Period = 'week' | '4w' | '12w';
 const PERIOD_WEEKS: Record<Period, number> = { week: 1, '4w': 4, '12w': 12 };
 
 interface RequestBody {
-  action?: 'scope' | 'overview' | 'team' | 'person' | 'knowledge' | 'issues' | 'resolveIssue';
+  action?:
+    | 'scope'
+    | 'overview'
+    | 'team'
+    | 'person'
+    | 'knowledge'
+    | 'issues'
+    | 'resolveIssue'
+    | 'assignments'
+    | 'assign'
+    | 'cancelAssignment'
+    | 'skills'
+    | 'saveSkill'
+    | 'signoff'
+    | 'confirmRank'
+    | 'attention'
+    | 'reminders';
   companyId?: string;
   /** Location codes to include; empty or absent = every authorized one. */
   locations?: string[];
@@ -105,6 +135,22 @@ interface RequestBody {
   source?: string;
   unitId?: string;
   issueId?: string;
+  /** assign */
+  title?: string;
+  target?: { area?: Area; topic?: string; source?: string; unitIds?: string[] };
+  userIds?: string[];
+  dueDate?: string;
+  assignmentId?: string;
+  /** skills and sign-offs */
+  skill?: { id?: string; name: string; description?: string; roles?: string[]; isActive?: boolean };
+  skillId?: string;
+  result?: 'passed' | 'needs_work';
+  notes?: string;
+  /** attention */
+  key?: string;
+  kind?: AttentionItem['kind'];
+  fingerprint?: string;
+  act?: 'dismiss' | 'snooze' | 'clear';
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -335,7 +381,12 @@ async function loadRoster(companyId: string, s: Scope) {
       const last = lastSession.get(userId);
       if (!last) unassigned.push({ userId, name });
       else if (inScope(last)) {
-        people.push({ userId, name, assignments: [{ location: last.location, position: last.position }], inferred: true });
+        people.push({
+          userId,
+          name,
+          assignments: [{ location: last.location, position: last.position }],
+          inferred: true,
+        });
       }
       continue;
     }
@@ -648,6 +699,27 @@ async function overview(caller: CallerAccess, body: RequestBody): Promise<Respon
     });
   }
 
+  const [assignmentRows, states] = await Promise.all([
+    summarizeAssignments(
+      caller.companyId,
+      people.map((p) => p.member),
+      all,
+      today,
+    ),
+    loadAttentionStates(caller.companyId),
+  ]);
+  for (const a of assignmentRows) {
+    if (!a.overdue) continue;
+    items.push({
+      kind: 'overdue_assignment',
+      key: a.id,
+      title: a.title,
+      detail: `Overdue — ${a.overdue} of ${a.people.length} haven’t finished (due ${prettyDate(a.dueDate)})`,
+      count: a.overdue,
+      link: { screen: 'training', params: {} },
+    });
+  }
+
   // Trend: who trained, and how many facts were met for the first time, per week.
   const inScope = new Set(ids);
   const metPerWeek = new Map<string, number>();
@@ -682,7 +754,13 @@ async function overview(caller: CallerAccess, body: RequestBody): Promise<Respon
       weeklyGoal: { met: goalMet, total: goalTotal },
       openItems: open.issues + open.review,
     },
-    attention: rankAttention(items),
+    attention: rankAttention(applyAttentionStates(items, states, now)),
+    assignments: {
+      active: assignmentRows.length,
+      people: assignmentRows.reduce((n, a) => n + a.people.length, 0),
+      completed: assignmentRows.reduce((n, a) => n + a.completed, 0),
+      overdue: assignmentRows.reduce((n, a) => n + a.overdue, 0),
+    },
     distribution,
     topics: topicRows,
     trend,
@@ -931,8 +1009,7 @@ async function person(caller: CallerAccess, body: RequestBody): Promise<Response
         recall: mean(r.recallSum, r.assessed),
       }))
       .sort(
-        (a, b) =>
-          (a.recall ?? 2) - (b.recall ?? 2) || a.source.label.localeCompare(b.source.label),
+        (a, b) => (a.recall ?? 2) - (b.recall ?? 2) || a.source.label.localeCompare(b.source.label),
       ),
     critical: { ...summary.critical, items: critical },
     missed,
@@ -951,6 +1028,14 @@ async function person(caller: CallerAccess, body: RequestBody): Promise<Response
     rank: professionalRank(summary.areas),
     progress: levelFor(xpRows.reduce((sum, r) => sum + r.delta, 0)),
     achievements: ACHIEVEMENTS.map((a) => ({ ...a, unlockedAt: unlocked.get(a.code) ?? null })),
+    assigned: (await summarizeAssignments(caller.companyId, [member], all, today)).map((a) => ({
+      id: a.id,
+      title: a.title,
+      dueDate: a.dueDate,
+      due: a.due,
+      ...a.people[0]!,
+    })),
+    rankStatus: await rankStatus(caller, member, summary.areas),
   });
 }
 
@@ -994,7 +1079,8 @@ async function knowledge(caller: CallerAccess, body: RequestBody): Promise<Respo
 
   // Every fact anyone in scope trains on (with a live question).
   const scopeUnits = new Map<string, UnitRow>();
-  for (const p of people) for (const u of p.units) if (all.byUnit.has(u.id)) scopeUnits.set(u.id, u);
+  for (const p of people)
+    for (const u of p.units) if (all.byUnit.has(u.id)) scopeUnits.set(u.id, u);
   const refs = await sourceRefs(admin, [...scopeUnits.values()]);
 
   const inFilter = (u: UnitRow) =>
@@ -1106,7 +1192,7 @@ async function issues(caller: CallerAccess): Promise<Response> {
     admin
       .from('reported_issues')
       .select(
-        'id, item_id, item_name, message, submitted_by_name, resolved, resolved_by_name, resolved_at, created_at',
+        'id, item_id, item_name, item_type, message, submitted_by_name, resolved, resolved_by_name, resolved_at, created_at',
       )
       .eq('company_id', caller.companyId)
       .order('resolved')
@@ -1138,8 +1224,20 @@ async function issues(caller: CallerAccess): Promise<Response> {
   const statementOf = new Map(
     ((units ?? []) as { id: string; statement: string }[]).map((u) => [u.id, u.statement]),
   );
+  // Reports on a training question link to its fact in Knowledge.
+  const issueRows = (reported ?? []) as { item_type: string; item_id: string }[];
+  const questionIds = issueRows.filter((r) => r.item_type === 'question').map((r) => r.item_id);
+  const { data: reportedQuestions } = questionIds.length
+    ? await admin.from('questions').select('id, unit_id').in('id', questionIds)
+    : { data: [] as { id: string; unit_id: string }[] };
+  const unitOfQuestion = new Map(
+    ((reportedQuestions ?? []) as { id: string; unit_id: string }[]).map((q) => [q.id, q.unit_id]),
+  );
   return json({
-    issues: reported ?? [],
+    issues: issueRows.map((r) => ({
+      ...r,
+      unitId: r.item_type === 'question' ? (unitOfQuestion.get(r.item_id) ?? null) : null,
+    })),
     review: pending.map((q) => ({
       questionId: q.id,
       prompt: prompts.get(q.id) ?? 'Question',
@@ -1173,6 +1271,575 @@ async function resolveIssue(caller: CallerAccess, body: RequestBody): Promise<Re
   return json({ ok: true });
 }
 
+// ── Assignments, skills, ranks, attention, reminders (047) ──────────────────
+
+const DEFAULT_DUE_DAYS = 7;
+const SNOOZE_DAYS = 7;
+
+/** Position code → role name for the company. */
+async function positionNames(companyId: string): Promise<Map<string, string>> {
+  const { data } = await admin
+    .from('location_positions')
+    .select('code, name')
+    .eq('company_id', companyId);
+  return new Map(((data ?? []) as { code: string; name: string }[]).map((p) => [p.code, p.name]));
+}
+
+/** The facts with a live question that someone in this location/position trains on. */
+function trainableAt(all: CompanyUnits, location: string, position: string): Set<string> {
+  return new Set(
+    unitsFor(all.units, location, position)
+      .filter((u) => all.byUnit.has(u.id))
+      .map((u) => u.id),
+  );
+}
+
+interface AssignmentSummary {
+  id: string;
+  title: string;
+  dueDate: string;
+  due: string;
+  createdAt: string;
+  scope: Record<string, unknown>;
+  people: {
+    userId: string;
+    name: string;
+    done: number;
+    total: number;
+    complete: boolean;
+  }[];
+  completed: number;
+  overdue: number;
+}
+
+/** Active assignments with each in-scope member's progress. */
+async function summarizeAssignments(
+  companyId: string,
+  members: Member[],
+  all: CompanyUnits,
+  today: string,
+): Promise<AssignmentSummary[]> {
+  const nameOf = new Map(members.map((m) => [m.userId, m.name]));
+  const { assignments, members: rows } = await loadActiveAssignments(
+    admin,
+    companyId,
+    members.map((m) => m.userId),
+  );
+  const out: AssignmentSummary[] = [];
+  for (const a of assignments) {
+    const mine = rows.filter((m) => m.assignment_id === a.id);
+    if (!mine.length) continue;
+    const progress = await assignmentProgressFor(
+      admin,
+      companyId,
+      a,
+      mine,
+      (m) => trainableAt(all, m.location, m.position),
+      today,
+    );
+    const people = mine.map((m) => {
+      const p = progress.get(m.user_id)!;
+      return {
+        userId: m.user_id,
+        name: nameOf.get(m.user_id) ?? 'Unnamed',
+        done: p.done,
+        total: p.total,
+        complete: p.complete,
+      };
+    });
+    const due = dueState(a.due_date, today);
+    out.push({
+      id: a.id,
+      title: a.title,
+      dueDate: a.due_date,
+      due,
+      createdAt: a.created_at,
+      scope: a.scope,
+      people: people.sort((x, y) => x.name.localeCompare(y.name)),
+      completed: people.filter((p) => p.complete).length,
+      overdue: due === 'overdue' ? people.filter((p) => !p.complete).length : 0,
+    });
+  }
+  return out;
+}
+
+async function assignmentsView(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  const s = await resolveScope(caller, body);
+  const today = calendar(s.timeZone)(new Date());
+  const [{ people }, all] = await Promise.all([
+    loadRoster(caller.companyId, s),
+    loadUnits(admin, caller.companyId),
+  ]);
+  return json({ assignments: await summarizeAssignments(caller.companyId, people, all, today) });
+}
+
+async function assign(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  const t = body.target ?? {};
+  const s = await resolveScope(caller, body);
+  const today = calendar(s.timeZone)(new Date());
+  const [{ people }, all] = await Promise.all([
+    loadRoster(caller.companyId, s),
+    loadUnits(admin, caller.companyId),
+  ]);
+
+  // The facts: an area, a topic, a dish/SOP, or specific facts.
+  let units = all.units.filter((u) => all.byUnit.has(u.id));
+  let label = 'Selected facts';
+  if (t.unitIds?.length) {
+    const wanted = new Set(t.unitIds);
+    units = units.filter((u) => wanted.has(u.id));
+    label = units.length === 1 ? units[0]!.statement.slice(0, 80) : `${units.length} facts`;
+  } else if (t.source) {
+    const refs = await sourceRefs(admin, units);
+    units = units.filter((u) => sourceKey(refs.get(u.id), u) === t.source);
+    label = units[0] ? (refs.get(units[0].id)?.label ?? label) : label;
+  } else if (t.topic) {
+    units = units.filter((u) => u.topic === t.topic);
+    label = topicLabel(t.topic);
+  } else if (t.area) {
+    units = units.filter(
+      (u) => areaOf({ sourceType: u.source_type, topic: u.topic, importance: u.importance }) === t.area,
+    );
+    label = AREA_LABELS[t.area];
+  } else {
+    return json({ error: 'Pick what to train on' }, 400);
+  }
+  if (!units.length) return json({ error: 'There’s nothing to train on for that yet' }, 400);
+  const unitIds = units.map((u) => u.id);
+
+  // The people: picked individuals, or everyone in the filtered locations/role,
+  // keeping those who actually train on some of these facts.
+  const picked = body.userIds?.length ? new Set(body.userIds) : null;
+  const chosen = people
+    .filter((p) => !picked || picked.has(p.userId))
+    .map((p) => ({
+      p,
+      where: p.assignments.find((a) => unitIds.some((id) => trainableAt(all, a.location, a.position).has(id))),
+    }))
+    .filter((x): x is { p: Member; where: { location: string; position: string } } => !!x.where);
+  if (!chosen.length) return json({ error: 'None of those people train on these facts' }, 400);
+
+  const dueDate = body.dueDate ?? addDays(today, DEFAULT_DUE_DAYS);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || dueDate < today) {
+    return json({ error: 'Pick a due date from today on' }, 400);
+  }
+  const { data: created, error } = await admin
+    .from('training_assignments')
+    .insert({
+      company_id: caller.companyId,
+      title: body.title?.trim() || label,
+      scope: t,
+      unit_ids: unitIds,
+      due_date: dueDate,
+      origin: t.unitIds?.length ? 'gap' : 'manual',
+      created_by: caller.userId,
+    })
+    .select('id')
+    .single();
+  if (error) return json({ error: error.message }, 500);
+  const { error: membersError } = await admin.from('assignment_members').insert(
+    chosen.map(({ p, where }) => ({
+      assignment_id: created.id,
+      user_id: p.userId,
+      company_id: caller.companyId,
+      location: where.location,
+      position: where.position,
+    })),
+  );
+  if (membersError) return json({ error: membersError.message }, 500);
+  const emailed = await runReminders(caller.companyId, created.id);
+  return json({ id: created.id, people: chosen.length, facts: unitIds.length, emailed: emailed.sent });
+}
+
+async function cancelAssignment(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  await authorizedLocations(caller);
+  if (!body.assignmentId) return json({ error: 'assignmentId is required' }, 400);
+  let q = admin
+    .from('training_assignments')
+    .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
+    .eq('id', body.assignmentId)
+    .eq('company_id', caller.companyId)
+    .eq('status', 'active');
+  // Managers cancel their own; admins any.
+  if (!caller.isAdmin) q = q.eq('created_by', caller.userId);
+  const { data, error } = await q.select('id');
+  if (error) return json({ error: error.message }, 500);
+  if (!data?.length) return json({ error: 'Assignment not found' }, 404);
+  return json({ ok: true });
+}
+
+// Skills
+
+interface SkillRow {
+  id: string;
+  name: string;
+  description: string;
+  roles: string[];
+  is_active: boolean;
+}
+
+async function loadSkills(companyId: string, activeOnly: boolean): Promise<SkillRow[]> {
+  let q = admin
+    .from('practical_skills')
+    .select('id, name, description, roles, is_active')
+    .eq('company_id', companyId)
+    .order('name');
+  if (activeOnly) q = q.eq('is_active', true);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data ?? []) as SkillRow[];
+}
+
+/** Skills that apply to someone with these role names (no roles = everyone). */
+function skillsForRoles(skills: SkillRow[], roleNames: string[]): SkillRow[] {
+  const mine = new Set(roleNames.map((r) => r.trim().toLowerCase()));
+  return skills.filter(
+    (k) => !k.roles.length || k.roles.some((r) => mine.has(r.trim().toLowerCase())),
+  );
+}
+
+async function skillsView(caller: CallerAccess): Promise<Response> {
+  await authorizedLocations(caller);
+  return json({ skills: await loadSkills(caller.companyId, false) });
+}
+
+async function saveSkill(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  await authorizedLocations(caller);
+  const k = body.skill;
+  const name = k?.name?.trim();
+  if (!k || !name) return json({ error: 'Give the skill a name' }, 400);
+  const row = {
+    name,
+    description: k.description?.trim() ?? '',
+    roles: (k.roles ?? []).map((r) => r.trim()).filter(Boolean),
+    is_active: k.isActive ?? true,
+  };
+  const { data, error } = k.id
+    ? await admin
+        .from('practical_skills')
+        .update(row)
+        .eq('id', k.id)
+        .eq('company_id', caller.companyId)
+        .select('id')
+    : await admin
+        .from('practical_skills')
+        .insert({ ...row, company_id: caller.companyId, created_by: caller.userId })
+        .select('id');
+  if (error) return json({ error: error.message }, 500);
+  if (!data?.length) return json({ error: 'Skill not found' }, 404);
+  return json({ id: data[0]!.id });
+}
+
+/** The person, if they're in one of the caller's locations. */
+async function memberInScope(caller: CallerAccess, userId: string | undefined) {
+  if (!userId) throw new AccessError('userId is required', 400);
+  const s = await resolveScope(caller, { locations: [] });
+  const { people } = await loadRoster(caller.companyId, s);
+  const member = people.find((p) => p.userId === userId);
+  if (!member) throw new AccessError('That person isn’t in your locations', 403);
+  return { s, member };
+}
+
+async function signoff(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  const { member } = await memberInScope(caller, body.userId);
+  if (!body.skillId || (body.result !== 'passed' && body.result !== 'needs_work')) {
+    return json({ error: 'Pick a skill and a result' }, 400);
+  }
+  const { data: skill } = await admin
+    .from('practical_skills')
+    .select('id, is_active')
+    .eq('id', body.skillId)
+    .eq('company_id', caller.companyId)
+    .maybeSingle();
+  if (!skill?.is_active) return json({ error: 'Skill not found' }, 404);
+  const { error } = await admin.from('practical_signoffs').insert({
+    company_id: caller.companyId,
+    user_id: member.userId,
+    skill_id: body.skillId,
+    result: body.result,
+    notes: body.notes?.trim() ?? '',
+    signed_by: caller.userId,
+  });
+  if (error) return json({ error: error.message }, 500);
+  let xp = 0;
+  if (body.result === 'passed') {
+    // The first pass of each skill pays once.
+    const { data: paid } = await admin
+      .from('xp_ledger')
+      .upsert(
+        {
+          company_id: caller.companyId,
+          user_id: member.userId,
+          delta: XP.practical_signoff,
+          rule_key: 'practical_signoff',
+          rule_version: ENGAGEMENT_RULES_VERSION,
+          award_key: `signoff:${member.userId}:${body.skillId}`,
+        },
+        { onConflict: 'award_key', ignoreDuplicates: true },
+      )
+      .select('id');
+    xp = paid?.length ? XP.practical_signoff : 0;
+  }
+  return json({ ok: true, xp });
+}
+
+/** Eligibility, confirmations and required skills for one person. */
+async function rankStatus(caller: CallerAccess, member: Member, areas: Summary['areas']) {
+  const [skills, codeNames, { data: signoffs }, { data: awards }] = await Promise.all([
+    loadSkills(caller.companyId, true),
+    positionNames(caller.companyId),
+    admin
+      .from('practical_signoffs')
+      .select('skill_id, result, notes, created_at, signed_by')
+      .eq('company_id', caller.companyId)
+      .eq('user_id', member.userId)
+      .order('created_at', { ascending: false }),
+    admin
+      .from('rank_awards')
+      .select('rank, awarded_at, awarded_by')
+      .eq('company_id', caller.companyId)
+      .eq('user_id', member.userId),
+  ]);
+  const roleNames = member.assignments
+    .map((a) => codeNames.get(a.position))
+    .filter((n): n is string => !!n);
+  const required = skillsForRoles(skills, roleNames);
+  const latest = new Map<string, { result: string; notes: string; at: string }>();
+  for (const so of (signoffs ?? []) as {
+    skill_id: string;
+    result: string;
+    notes: string;
+    created_at: string;
+  }[]) {
+    if (!latest.has(so.skill_id)) {
+      latest.set(so.skill_id, { result: so.result, notes: so.notes, at: so.created_at });
+    }
+  }
+  const passed = new Set(
+    ((signoffs ?? []) as { skill_id: string; result: string }[])
+      .filter((x) => x.result === 'passed')
+      .map((x) => x.skill_id),
+  );
+  const eligible = professionalRank(areas);
+  const confirmed = ((awards ?? []) as { rank: string; awarded_at: string }[]).map((a) => a.rank);
+  const check = canConfirmRank({
+    eligibleRank: eligible.code,
+    confirmed,
+    requiredSkills: required.map((k) => k.id),
+    passedSkills: passed,
+  });
+  const order = PRO_RANKS.map((r) => r.code as string);
+  const top = [...confirmed].sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+  return {
+    eligible,
+    confirmed: top ? { code: top, name: PRO_RANKS.find((r) => r.code === top)?.name ?? top } : null,
+    canConfirm: check.ok,
+    missingSkills: required.filter((k) => check.missingSkills.includes(k.id)).map((k) => k.name),
+    skills: required.map((k) => ({
+      id: k.id,
+      name: k.name,
+      description: k.description,
+      passed: passed.has(k.id),
+      latest: latest.get(k.id) ?? null,
+    })),
+    roleNames,
+  };
+}
+
+async function confirmRank(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  const { s, member } = await memberInScope(caller, body.userId);
+  const now = new Date();
+  const today = calendar(s.timeZone)(now);
+  const [all, knowledgeRows] = await Promise.all([
+    loadUnits(admin, caller.companyId),
+    loadKnowledgeFor(admin, caller.companyId, [member.userId]),
+  ]);
+  const units = unitsOfMember(all, member).filter((u) => all.byUnit.has(u.id));
+  const kmap = new Map((knowledgeRows.get(member.userId) ?? []).map((k) => [k.unit_id, k]));
+  const summary = summarize(units, all.byUnit, kmap, now, today);
+  const status = await rankStatus(caller, member, summary.areas);
+  if (!status.canConfirm) {
+    return json(
+      {
+        error: status.missingSkills.length
+          ? `Sign off first: ${status.missingSkills.join(', ')}`
+          : 'Not eligible for a new rank yet',
+      },
+      400,
+    );
+  }
+  const { error } = await admin.from('rank_awards').insert({
+    user_id: member.userId,
+    company_id: caller.companyId,
+    rank: status.eligible.code,
+    awarded_by: caller.userId,
+    evidence: {
+      coverage: status.eligible.coverage,
+      recall: status.eligible.recall,
+      skills: status.skills.filter((k) => k.passed).map((k) => k.name),
+    },
+  });
+  if (error) return json({ error: error.message }, 500);
+  return json({ ok: true, rank: status.eligible.name });
+}
+
+// Attention
+
+async function loadAttentionStates(companyId: string): Promise<Map<string, AttentionState>> {
+  const { data } = await admin
+    .from('inbox_item_states')
+    .select('item_key, status, fingerprint, until')
+    .eq('company_id', companyId);
+  return new Map(
+    ((data ?? []) as (AttentionState & { item_key: string })[]).map((r) => [r.item_key, r]),
+  );
+}
+
+async function attentionAct(caller: CallerAccess, body: RequestBody): Promise<Response> {
+  await authorizedLocations(caller);
+  if (!body.key || !body.kind || !body.act) return json({ error: 'key, kind and act are required' }, 400);
+  const itemKey = `${body.kind}:${body.key}`;
+  if (body.act === 'clear') {
+    await admin.from('inbox_item_states').delete().match({ company_id: caller.companyId, item_key: itemKey });
+    return json({ ok: true });
+  }
+  // A critical gap can be snoozed, never dismissed.
+  const status = body.act === 'dismiss' && body.kind !== 'critical_gap' ? 'dismissed' : 'snoozed';
+  const { error } = await admin.from('inbox_item_states').upsert({
+    company_id: caller.companyId,
+    item_key: itemKey,
+    status,
+    fingerprint: body.fingerprint ?? '',
+    until: status === 'snoozed' ? new Date(Date.now() + SNOOZE_DAYS * DAY_MS).toISOString() : null,
+    acted_by: caller.userId,
+    acted_at: new Date().toISOString(),
+  });
+  if (error) return json({ error: error.message }, 500);
+  return json({ ok: true, status });
+}
+
+/** Drops hidden items and marks snoozed ones; fingerprint = how many it affects. */
+function applyAttentionStates(
+  items: AttentionItem[],
+  states: Map<string, AttentionState>,
+  now: Date,
+): AttentionItem[] {
+  return items.flatMap((item) => {
+    const fingerprint = String(item.count);
+    const seen = attentionVisibility(item.kind, fingerprint, states.get(`${item.kind}:${item.key}`), now);
+    if (seen === 'hidden') return [];
+    return [{ ...item, fingerprint, ...(seen === 'snoozed' ? { snoozed: true } : {}) }];
+  });
+}
+
+// Reminder emails
+
+const REMINDER_SUBJECT = {
+  assigned: (t: string, due: string) => `New training: ${t} (due ${due})`,
+  due: (t: string, due: string) => `Reminder: ${t} is due ${due}`,
+  overdue: (t: string) => `Overdue: ${t}`,
+};
+const REMINDER_COLUMN = {
+  assigned: 'reminded_assigned',
+  due: 'reminded_due',
+  overdue: 'reminded_overdue',
+} as const;
+
+function prettyDate(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-CA', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/**
+ * Sends whatever reminder emails are owed (each once per person), for one
+ * assignment or all of a company's. Needs RESEND_API_KEY and MIKA_EMAIL_FROM
+ * secrets; without them nothing is sent and nothing is marked, so reminders
+ * start the moment email is set up.
+ */
+async function runReminders(
+  companyId: string,
+  onlyAssignment?: string,
+): Promise<{ sent: number; configured: boolean }> {
+  const apiKey = Deno.env.get('RESEND_API_KEY');
+  const from = Deno.env.get('MIKA_EMAIL_FROM');
+  if (!apiKey || !from) return { sent: 0, configured: false };
+  const appUrl = Deno.env.get('MIKA_APP_URL');
+  const { data: company } = await admin
+    .from('companies')
+    .select('name, timezone')
+    .eq('id', companyId)
+    .maybeSingle();
+  const today = calendar((company?.timezone as string) || DEFAULT_TIMEZONE)(new Date());
+  const all = await loadUnits(admin, companyId);
+  const { assignments, members } = await loadActiveAssignments(admin, companyId);
+  let sent = 0;
+  for (const a of assignments as AssignmentRow[]) {
+    if (onlyAssignment && a.id !== onlyAssignment) continue;
+    const rows = members.filter((m) => m.assignment_id === a.id);
+    if (!rows.length) continue;
+    const progress = await assignmentProgressFor(
+      admin,
+      companyId,
+      a,
+      rows,
+      (m) => trainableAt(all, m.location, m.position),
+      today,
+    );
+    for (const m of rows as MemberRow[]) {
+      const p = progress.get(m.user_id)!;
+      if (p.total === 0) continue;
+      const kind = reminderToSend(
+        {
+          complete: p.complete,
+          remindedAssigned: !!m.reminded_assigned,
+          remindedDue: !!m.reminded_due,
+          remindedOverdue: !!m.reminded_overdue,
+        },
+        a.due_date,
+        today,
+      );
+      if (!kind) continue;
+      const { data: user } = await admin.auth.admin.getUserById(m.user_id);
+      const email = user?.user?.email;
+      if (!email) continue;
+      const due = prettyDate(a.due_date);
+      const left = p.total - p.done;
+      const body = [
+        `<p>${kind === 'overdue' ? 'This training is now overdue' : kind === 'due' ? 'This training is due soon' : 'You have new training'}: <strong>${a.title}</strong> — due ${due}.</p>`,
+        `<p>${left} of ${p.total} fact${p.total === 1 ? '' : 's'} left. It counts as done once you’ve answered each one correctly; your daily training in the Train tab brings them up first.</p>`,
+        appUrl ? `<p><a href="${appUrl}">Open ${company?.name ?? 'Mika'} training</a></p>` : '',
+      ].join('');
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from,
+          to: email,
+          subject: REMINDER_SUBJECT[kind](a.title, due),
+          html: body,
+        }),
+      });
+      if (!res.ok) continue; // try again next run
+      await admin
+        .from('assignment_members')
+        .update({ [REMINDER_COLUMN[kind]]: new Date().toISOString() })
+        .eq('assignment_id', a.id)
+        .eq('user_id', m.user_id);
+      sent++;
+    }
+  }
+  return { sent, configured: true };
+}
+
+async function reminders(caller: CallerAccess): Promise<Response> {
+  await authorizedLocations(caller);
+  return json(await runReminders(caller.companyId));
+}
+
 // ── Entry ────────────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
@@ -1180,6 +1847,18 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
     const body = (await req.json().catch(() => ({}))) as RequestBody;
+    // The daily reminder job (pg_cron) calls with the service key.
+    if (
+      body.action === 'reminders' &&
+      req.headers.get('authorization') === `Bearer ${SUPABASE_SECRET_KEY}`
+    ) {
+      const { data: companies } = await admin.from('companies').select('id');
+      let sent = 0;
+      for (const c of (companies ?? []) as { id: string }[]) {
+        sent += (await runReminders(c.id)).sent;
+      }
+      return json({ sent });
+    }
     const caller = await resolveCaller(
       req,
       admin,
@@ -1202,6 +1881,24 @@ Deno.serve(async (req) => {
         return await issues(caller);
       case 'resolveIssue':
         return await resolveIssue(caller, body);
+      case 'assignments':
+        return await assignmentsView(caller, body);
+      case 'assign':
+        return await assign(caller, body);
+      case 'cancelAssignment':
+        return await cancelAssignment(caller, body);
+      case 'skills':
+        return await skillsView(caller);
+      case 'saveSkill':
+        return await saveSkill(caller, body);
+      case 'signoff':
+        return await signoff(caller, body);
+      case 'confirmRank':
+        return await confirmRank(caller, body);
+      case 'attention':
+        return await attentionAct(caller, body);
+      case 'reminders':
+        return await reminders(caller);
       default:
         return json({ error: 'Unknown action' }, 400);
     }

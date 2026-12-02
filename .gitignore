@@ -39,3 +39,6 @@ web-build/
 
 # Supabase CLI local cache
 supabase/.temp/
+
+# Generated code graph (graphify) — kept locally, not versioned
+graphify-out/

@@ -12,6 +12,7 @@ import type {
   SessionResult,
   StreakInfo,
   TrainHome,
+  TrainAssignment,
   WeeklyChallenge,
 } from '../../services/trainingService';
 
@@ -67,6 +68,10 @@ export function TrainHomeScreen({
           {home!.progress && home!.streak && (
             <ProgressCard progress={home!.progress} streak={home!.streak} />
           )}
+
+          {(home!.assignments ?? []).map((a) => (
+            <AssignmentCard key={a.id} assignment={a} />
+          ))}
 
           <View style={[styles.card, styles.hero]}>
             <Text style={styles.heroEyebrow}>
@@ -231,12 +236,51 @@ function ChallengeRow({ challenge: c, first }: { challenge: WeeklyChallenge; fir
 }
 
 /** The competence rank the person is eligible for, and what the next one needs. */
-function RankCard({ rank }: { rank: ProRank }) {
+export const DUE_TEXT: Record<TrainAssignment['due'], string> = {
+  upcoming: 'Due',
+  due_soon: 'Due tomorrow,',
+  due_today: 'Due today,',
+  overdue: 'Overdue — was due',
+};
+
+export function shortDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/** Training a manager assigned: due date and facts left. */
+function AssignmentCard({ assignment: a }: { assignment: TrainAssignment }) {
+  const late = a.due === 'overdue';
+  return (
+    <View style={[styles.card, late && styles.cardLate]}>
+      <Text style={[styles.assignedEyebrow, late && styles.lateText]}>Assigned training</Text>
+      <View style={styles.areaRow}>
+        <Text style={[styles.cardTitle, styles.assignedTitle]}>{a.title}</Text>
+        <Text style={styles.areaMeta}>
+          {a.done}/{a.total}
+        </Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${a.total ? (a.done / a.total) * 100 : 0}%` }]} />
+      </View>
+      <Text style={[styles.hint, late && styles.lateText]}>
+        {DUE_TEXT[a.due]} {shortDate(a.dueDate)} · today’s training brings these up first
+      </Text>
+    </View>
+  );
+}
+
+function RankCard({ rank }: { rank: ProRank & { confirmed?: { name: string } | null } }) {
   return (
     <View style={styles.card}>
       <View style={styles.areaRow}>
-        <Text style={styles.cardTitle}>Professional rank · {rank.name}</Text>
-        <Text style={styles.areaMeta}>Eligible</Text>
+        <Text style={styles.cardTitle}>
+          Professional rank · {rank.confirmed ? rank.confirmed.name : rank.name}
+        </Text>
+        <Text style={styles.areaMeta}>{rank.confirmed ? 'Confirmed ✓' : 'Eligible'}</Text>
       </View>
       <Text style={styles.cardText}>
         {rank.next
@@ -445,6 +489,10 @@ const styles = StyleSheet.create({
   badgeIcon: { fontSize: 22 },
   badgeName: { fontSize: 14, fontFamily: FONT.bold, color: C.text },
   badgeText: { fontSize: 12, lineHeight: 16, fontFamily: FONT.regular, color: C.textSub },
+  cardLate: { borderColor: C.error },
+  assignedEyebrow: { ...LABEL, color: C.greenLabel },
+  assignedTitle: { flexShrink: 1, marginRight: 8 },
+  lateText: { color: C.error },
   privacy: { fontSize: 12.5, fontFamily: FONT.medium, color: C.textSub, marginTop: 8 },
   challenge: { gap: 6 },
   challengeDivider: { paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border },

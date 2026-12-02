@@ -49,6 +49,7 @@ import {
   levelFor,
   newAchievements,
   pickChallenges,
+  PRO_RANKS,
   professionalRank,
   weeklyStreak,
   weekStart,
@@ -68,6 +69,7 @@ import {
   type SourceRef,
   type UnitRow,
 } from '../_shared/knowledgeStats.ts';
+import { assignmentProgressFor, loadActiveAssignments } from '../_shared/assignments.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_PUBLISHABLE_KEY = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
@@ -191,7 +193,7 @@ async function areaStats(
   position: string,
   now: Date,
   today: string,
-): Promise<{ areas: AreaStats[]; dueNow: number; gaps: ChallengeGaps }> {
+): Promise<{ areas: AreaStats[]; dueNow: number; gaps: ChallengeGaps; trainable: Set<string> }> {
   const [{ units, byUnit }, knowledge] = await Promise.all([
     loadCandidates(companyId, location, position),
     loadKnowledge(userId),
@@ -203,7 +205,7 @@ async function areaStats(
     now,
     today,
   );
-  return { areas, dueNow, gaps };
+  return { areas, dueNow, gaps, trainable: new Set(units.map((u) => u.id)) };
 }
 
 /**
@@ -333,6 +335,46 @@ function challengesView(
   }));
 }
 
+/**
+ * This person's active assignments with their progress (finished ones are
+ * stamped and dropped). trainable: the facts they train on here.
+ */
+async function myAssignments(
+  companyId: string,
+  userId: string,
+  trainable: Set<string>,
+  today: string,
+) {
+  const { assignments, members } = await loadActiveAssignments(admin, companyId, [userId]);
+  const out: {
+    id: string;
+    title: string;
+    dueDate: string;
+    due: string;
+    done: number;
+    total: number;
+    remaining: string[];
+  }[] = [];
+  for (const a of assignments) {
+    const mine = members.filter((m) => m.assignment_id === a.id && !m.completed_at);
+    if (!mine.length) continue;
+    const p = (
+      await assignmentProgressFor(admin, companyId, a, mine, () => trainable, today)
+    ).get(userId);
+    if (!p || p.complete || p.total === 0) continue;
+    out.push({
+      id: a.id,
+      title: a.title,
+      dueDate: a.due_date,
+      due: p.due,
+      done: p.done,
+      total: p.total,
+      remaining: p.remaining,
+    });
+  }
+  return out;
+}
+
 async function home(companyId: string, userId: string, body: RequestBody): Promise<Response> {
   const location = body.location ?? '';
   const position = body.position ?? 'all';
@@ -340,11 +382,23 @@ async function home(companyId: string, userId: string, body: RequestBody): Promi
   const toLocal = await localCalendar(companyId, location);
   const today = toLocal(now);
   const week = weekStart(today);
-  const [{ areas, dueNow, gaps }, engagement] = await Promise.all([
+  const [{ areas, dueNow, gaps, trainable }, engagement, { data: awards }] = await Promise.all([
     areaStats(companyId, userId, location, position, now, today),
     loadEngagement(companyId, userId, today, toLocal),
+    admin
+      .from('rank_awards')
+      .select('rank, awarded_at')
+      .eq('user_id', userId)
+      .eq('company_id', companyId),
   ]);
-  const chosen = await loadChallenges(companyId, userId, week, gaps);
+  const [chosen, assignments] = await Promise.all([
+    loadChallenges(companyId, userId, week, gaps),
+    myAssignments(companyId, userId, trainable, today),
+  ]);
+  const order = PRO_RANKS.map((r) => r.code as string);
+  const confirmed = ((awards ?? []) as { rank: string; awarded_at: string }[]).sort(
+    (a, b) => order.indexOf(b.rank) - order.indexOf(a.rank),
+  )[0];
 
   const { data: sessions } = await admin
     .from('training_sessions')
@@ -379,7 +433,13 @@ async function home(companyId: string, userId: string, body: RequestBody): Promi
     challenges: challengesView(chosen, engagement, today, (code) =>
       challengeAwardKey(userId, companyId, week, code),
     ),
-    rank: professionalRank(areas),
+    rank: {
+      ...professionalRank(areas),
+      confirmed: confirmed
+        ? { code: confirmed.rank, name: PRO_RANKS.find((r) => r.code === confirmed.rank)?.name ?? confirmed.rank, at: confirmed.awarded_at }
+        : null,
+    },
+    assignments: assignments.map(({ remaining: _remaining, ...a }) => a),
   });
 }
 
@@ -408,6 +468,7 @@ async function loadPhotoContext(companyId: string, location: string) {
       .from('menu_items')
       .select('id, name, category, locations')
       .eq('company_id', companyId)
+      .is('deleted_at', null)
       .neq('category', 'Merch')
       .range(from, to),
   );
@@ -678,12 +739,17 @@ async function start(companyId: string, userId: string, body: RequestBody): Prom
     ]),
   );
   const sessionId = crypto.randomUUID();
+  const assigned =
+    mode === 'today'
+      ? await myAssignments(companyId, userId, new Set(units.map((u) => u.id)), today)
+      : [];
   const plan = planSession({
     units: candidates,
     knowledge: knowledgeMap,
     now,
     seed: sessionId,
     mode,
+    priority: new Set(assigned.flatMap((a) => a.remaining)),
   });
   if (plan.length === 0) return json({ sessionId: null, mode, items: [], progress: [] });
 

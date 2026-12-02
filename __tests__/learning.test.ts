@@ -200,3 +200,50 @@ describe('planSession', () => {
     expect(a).toEqual(b);
   });
 });
+
+describe('planSession — assigned training', () => {
+  const many = Array.from({ length: 12 }, (_, i) => unit(`u${i}`, { hasLesson: false }));
+
+  it('guarantees assigned facts half the session', () => {
+    // Assign facts the plain plan wouldn't have picked.
+    const plain = planSession({ units: many, knowledge: new Map(), now: NOW, seed: 's', mode: 'today' });
+    const picked = new Set(plain.map((p) => p.unitId));
+    const priority = new Set(many.map((u) => u.unitId).filter((id) => !picked.has(id)));
+    const plan = planSession({
+      units: many,
+      knowledge: new Map(),
+      now: NOW,
+      seed: 's',
+      mode: 'today',
+      priority,
+    });
+    expect(plan.filter((p) => priority.has(p.unitId)).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('reviews assigned facts already met, even when not due', () => {
+    const knowledge = new Map([['u3', seen()]]);
+    const plan = planSession({
+      units: many,
+      knowledge,
+      now: NOW,
+      seed: 's',
+      mode: 'today',
+      priority: new Set(['u3']),
+    });
+    expect(plan.some((p) => p.unitId === 'u3')).toBe(true);
+  });
+
+  it('ignores assignments in free practice', () => {
+    const knowledge = new Map(many.map((u) => [u.unitId, seen()]));
+    const plain = planSession({ units: many, knowledge, now: NOW, seed: 's', mode: 'practice' });
+    const withPriority = planSession({
+      units: many,
+      knowledge,
+      now: NOW,
+      seed: 's',
+      mode: 'practice',
+      priority: new Set(['u11']),
+    });
+    expect(withPriority).toEqual(plain);
+  });
+});

@@ -31,7 +31,9 @@ async function fetchMenuItems(location?: LocationCode): Promise<MenuItem[]> {
       ingredients_blocks, description_blocks, presentation_blocks, takeout_blocks,
       facts_blocks, upsell_blocks, ingredients_text, overrides, sort_order,
       menu_item_photos (id, image_url, locations, note, sort_order, width, height)
-    `);
+    `)
+    // Trashed dishes (046) — admins can read them, but they belong in Trash.
+    .is('deleted_at', null);
 
   // Empty locations array means "available everywhere" (see isAvailableAt in
   // locationParser.ts) — mirror that here so a location-scoped fetch matches

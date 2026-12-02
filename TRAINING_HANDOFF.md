@@ -207,7 +207,27 @@ Test data was deleted afterwards.
   - a real manager account (scope limited to one location, and the 403s);
   - people with real location assignments (there are **0** `user_location_assignments` in prod right now).
 
-**Later (not built):** training assignments, practical sign-offs, rank confirmation, inbox snooze/dismiss, question reporting.
+**Follow-ups BUILT 2026-12-02** (migration 047 applied; `training` v7 and `manager` deployed):
+- **047 tables:** `training_assignments` + `assignment_members`, `practical_skills` + `practical_signoffs`, `rank_awards`, `inbox_item_states`, and `reported_issues.item_type` (`menu_item`/`sop`/`question`). The functions write them with the service role; people read their own rows and admins read all.
+- **Assign training:** pick an area, topic, dish/SOP or specific facts, then people (everyone in the filter, or picked), due in 3/7/14 days. `unit_ids` are frozen when the assignment is made. A person is done once every assigned fact they train on has been answered correctly since the assignment (`_shared/assignments.ts`).
+  - **Planner:** `planSession({priority})` puts the remaining assigned facts first in today's session, up to half of it.
+  - **Staff:** an "Assigned training" card on Train (red when overdue) and a nudge on Home.
+  - **Managers:** overdue assignments appear in "Needs your attention", plus `/manage/training` and `/manage/assign`.
+- **Emails (Resend):** one each for assigned, due tomorrow and overdue; `reminded_*` stamps make each go out at most once. Needs the `RESEND_API_KEY` and `MIKA_EMAIL_FROM` secrets (optionally `MIKA_APP_URL`). With no key, nothing is sent and nothing is marked. The daily cron (`manager {action:'reminders'}` with the service key as Bearer) is **not set up** yet; it needs a vault secret the user creates.
+- **Practical skills:** managers and admins define skills per role (`/manage/skills`; empty roles = everyone). Pass / Needs work / note go on the person page. The first pass gives +50 XP (`signoff:<user>:<skill>`).
+- **Rank confirmation:** a person can be confirmed once they are eligible for a rank above Beginner and have passed every skill for their role. It's stored in `rank_awards`; staff see "Confirmed ✓".
+- **Snooze/dismiss:** 7-day snooze; a dismissal is tied to the item's count, so the item returns if the count changes. Critical gaps can only be snoozed, and stay visible marked "snoozed".
+- **Question reports:** staff use "Report a problem with this question" in a session. The report lands on Issues with "Open the question →", which goes to Knowledge by `unitId`.
+- **Verified in prod with Alex:**
+  - assign → 12 facts on both the manager and staff side;
+  - a fresh today session put 2 assigned facts (with lessons) first;
+  - answering them took progress to 2/12 on both sides;
+  - a backdated due date showed overdue on the staff card and in attention, and snooze → dismiss → clear behaved as expected;
+  - skill add → needs work (0 XP) → pass (+50) → pass again (0);
+  - confirm was refused for a Beginner;
+  - a question report reached Issues and the question link opened Knowledge.
+  - An old unfinished test session was set to `abandoned` so a new one could be planned.
+- **Not tested:** the emails (no Resend key yet), confirming an actual rank (Alex is a Beginner), and a manager-only account.
 
 ### 5. Full content run (user approval needed, ~$30–35)
 - Generate every eligible dish and SOP at the ~$0.20/source seen in run 3. Thin items are skipped automatically, and kitchen is excluded.
@@ -217,3 +237,20 @@ Test data was deleted afterwards.
 - **Leftover open-answer editing:** `QuestionEditor.tsx` can still edit `open` questions. None can exist any more, so this is cleanup only.
 - **Admin invite UI, CSV re-import, trash recovery UI, SOP auto-review:** still open from the older backlog.
 - **TimesFM:** move it out of the shared Supabase project before go-live (user task).
+
+### 2026-12-02 — cleanups, trash, end-to-end tests
+- **Trash (046, applied):** menu items are soft-deleted (`deleted_at`/`deleted_by`).
+  - `trash_menu_items` retires the dish's facts; `restore_menu_items` brings back those with `retired_at = deleted_at`; `purge_menu_items` deletes for good.
+  - pg_cron `mika-purge-menu-trash` (daily 10:17 UTC) removes dishes trashed more than 30 days ago.
+  - The member read policy hides trashed dishes from non-admins; `menuService`, `chat`, `training`, `training-content` and `trainingSources` filter them; `sync_photo_questions` skips them.
+  - Profile → Trash lists items, with Restore and Delete forever; the 3 pre-046 entries can be "restored as text".
+  - Tested in a rolled-back transaction: trash → 18 facts retired → photo sync adds nothing → restore → 18 back, photo intact → purge.
+- **SOP auto-review on edit:** already covered by the content engine (save → refresh → diff). Skipped with the user's OK.
+- **End-to-end tests:**
+  - **Edit-triggered regeneration (La Femme):** save → refresh → job done in seconds, 8 facts kept, ~$0.01. The test line was labelled "ignore", so no fact was added, and the "new fact" branch is still not exercised. Reverted.
+  - **Custom photo question:** the real upload through Training content → Photos & custom worked (storage, question, key). Pulled and cleaned up. The player code supports it; not played in a session.
+  - **Invite:** sent to theludowick+invitetest@gmail.com (Staff, GT/server). Awaiting the user's confirmation that the email arrived; then remove the test member.
+- **Cleanups:**
+  - the open-answer and fill-blank types are removed from the editor;
+  - lint is at 0 errors (the ESLint config ignores `npm:`/`jsr:` in Deno functions and gives the scripts Node globals);
+  - `graphify-out/` is untracked and ignored.
