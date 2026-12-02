@@ -149,6 +149,11 @@ export function TrainHomeScreen({
               </View>
             </>
           )}
+
+          <Text style={styles.privacy}>
+            Your manager can see your progress by topic and the questions you missed — not your
+            chat.
+          </Text>
         </>
       )}
     </ScrollView>
@@ -440,6 +445,7 @@ const styles = StyleSheet.create({
   badgeIcon: { fontSize: 22 },
   badgeName: { fontSize: 14, fontFamily: FONT.bold, color: C.text },
   badgeText: { fontSize: 12, lineHeight: 16, fontFamily: FONT.regular, color: C.textSub },
+  privacy: { fontSize: 12.5, fontFamily: FONT.medium, color: C.textSub, marginTop: 8 },
   challenge: { gap: 6 },
   challengeDivider: { paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border },
   challengeTitle: { flexShrink: 1, marginRight: 8 },

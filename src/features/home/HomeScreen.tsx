@@ -11,7 +11,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../auth/AuthContext';
+import { ManagerOverview } from '../manager/ManagerOverview';
+import { FilterChip } from '../../components/ui/FilterChip';
 import { useLocation } from '../../contexts/LocationContext';
 import { useMenuItems } from '../../services/menuService';
 import { resolveField } from '../../types/menu';
@@ -57,7 +60,51 @@ function pickRandom<T>(arr: T[] | undefined): T | null {
   return arr[Math.floor(Math.random() * arr.length)] ?? null;
 }
 
+type HomeView = 'team' | 'ask';
+
+/** Managers' Team/Ask choice, remembered per user on this device. */
+function useHomeView(userId: string | undefined): [HomeView, (v: HomeView) => void] {
+  const [view, setView] = useState<HomeView>('team');
+  const key = `home_view_v1:${userId ?? ''}`;
+  useEffect(() => {
+    if (!userId) return;
+    AsyncStorage.getItem(key)
+      .then((saved) => {
+        if (saved === 'team' || saved === 'ask') setView(saved);
+      })
+      .catch(() => {});
+  }, [key, userId]);
+  const choose = (v: HomeView) => {
+    setView(v);
+    if (userId) AsyncStorage.setItem(key, v).catch(() => {});
+  };
+  return [view, choose];
+}
+
 export function HomeScreen() {
+  const { user, can } = useAuth();
+  const [view, setView] = useHomeView(user?.id);
+  // Managers and admins land on their team; staff Home is unchanged.
+  if (!can('view_team')) return <StaffHome />;
+  const toggle = (
+    <View style={styles.viewToggle} accessibilityRole="tablist">
+      <FilterChip label="Team" selected={view === 'team'} onPress={() => setView('team')} />
+      <FilterChip label="Ask" selected={view === 'ask'} onPress={() => setView('ask')} />
+    </View>
+  );
+  return view === 'team' ? (
+    <View style={styles.root}>
+      <ManagerOverview header={toggle} />
+    </View>
+  ) : (
+    <View style={styles.root}>
+      <View style={styles.viewToggleBar}>{toggle}</View>
+      <StaffHome />
+    </View>
+  );
+}
+
+function StaffHome() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= DESKTOP_BREAKPOINT;
@@ -578,6 +625,14 @@ function DesktopDashboard({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  viewToggle: { flexDirection: 'row', gap: 8 },
+  viewToggleBar: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    width: '100%',
+    maxWidth: 1040,
+    alignSelf: 'center',
+  },
 
   heroIconBox: {
     width: 52,

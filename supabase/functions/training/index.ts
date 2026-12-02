@@ -21,15 +21,11 @@
 // Planning and grading rules live in _shared/learning.ts, XP/levels/streak/
 // achievement rules in _shared/engagement.ts (both unit-tested).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createEmptyCard, fsrs, generatorParameters, type Card } from 'npm:ts-fsrs@5.4.2';
+import { createEmptyCard } from 'npm:ts-fsrs@5.4.2';
 import { AccessError, resolveCaller } from '../_shared/access.ts';
 import {
-  AREA_LABELS,
   areaOf,
-  CHALLENGE_MIN_COVERAGE,
   grade,
-  isChallengeCandidate,
-  isWeak,
   planSession,
   rateAnswer,
   RATING_RULES_VERSION,
@@ -38,7 +34,6 @@ import {
   type AnswerKey,
   type AnswerResponse,
   type Area,
-  type Importance,
   type KnowledgeState,
   type PlanItem,
   type UnitCandidate,
@@ -61,17 +56,26 @@ import {
   type ChallengeCode,
   type ChallengeGaps,
 } from '../_shared/engagement.ts';
+import {
+  fetchAll,
+  loadKnowledge as loadKnowledgeRows,
+  loadCandidates as loadCandidateUnits,
+  reviveCard,
+  scheduler,
+  sourceRefs as loadSourceRefs,
+  summarize,
+  type AreaStats,
+  type SourceRef,
+  type UnitRow,
+} from '../_shared/knowledgeStats.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_PUBLISHABLE_KEY = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
 const SUPABASE_SECRET_KEY = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!).default;
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
-const scheduler = fsrs(generatorParameters({ enable_fuzz: true }));
 
 const DEFAULT_TIMEZONE = 'America/Vancouver';
-/** Retrievability at or above this counts a unit as "known" on the home screen. */
-const KNOWN_RECALL = 0.85;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -103,12 +107,6 @@ interface RequestBody {
 
 // ── Delivered shapes (what the app renders) ──────────────────────────────────
 
-interface SourceRef {
-  type: 'menu_item' | 'sop' | 'custom';
-  /** menu_items.id or sops.id — what the app's detail routes take. */
-  id: string | null;
-  label: string;
-}
 
 interface DeliveredOption {
   text?: string;
@@ -143,23 +141,6 @@ interface StoredKey {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Reads past PostgREST's 1,000-row page size. */
-async function fetchAll<T>(
-  page: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-): Promise<T[]> {
-  const out: T[] = [];
-  const SIZE = 1000;
-  for (let from = 0; ; from += SIZE) {
-    const { data, error } = await page(from, from + SIZE - 1);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < SIZE) return out;
-  }
-}
-
 /** YYYY-MM-DD in the location's calendar (the company's, failing that). */
 type DateFormatter = (date: Date) => string;
 
@@ -187,107 +168,21 @@ async function localDate(companyId: string, location: string, now: Date): Promis
   return (await localCalendar(companyId, location))(now);
 }
 
-/** ts-fsrs Card from its stored JSON (dates come back as strings). */
-function reviveCard(card: Record<string, unknown>): Card {
-  return {
-    ...(card as unknown as Card),
-    due: new Date(card.due as string),
-    last_review: card.last_review ? new Date(card.last_review as string) : undefined,
-  };
-}
-
-interface UnitRow {
-  id: string;
-  source_type: string;
-  source_id: string;
-  topic: string;
-  statement: string;
-  importance: Importance;
-  locations: string[];
-  positions: string[];
-  kind: string;
-}
-
-interface KnowledgeRow {
-  unit_id: string;
-  card: Record<string, unknown>;
-  due: string;
-  state: number;
-  lapses: number;
-  last_rating: number | null;
-  last_question_id: string | null;
-  last_reviewed_at: string | null;
-}
-
 /** Units this person trains on at this location/position, with their questions. */
-async function loadCandidates(companyId: string, location: string, position: string) {
-  const [units, questions, lessons] = await Promise.all([
-    fetchAll<UnitRow>((from, to) =>
-      admin
-        .from('knowledge_units')
-        .select(
-          'id, source_type, source_id, topic, statement, importance, locations, positions, kind',
-        )
-        .eq('company_id', companyId)
-        .eq('status', 'active')
-        .range(from, to),
-    ),
-    fetchAll<{ id: string; unit_id: string; type: string; difficulty: number }>((from, to) =>
-      admin
-        .from('questions')
-        .select('id, unit_id, type, difficulty')
-        .eq('company_id', companyId)
-        .eq('status', 'active')
-        .not('current_version_id', 'is', null)
-        .range(from, to),
-    ),
-    fetchAll<{ unit_id: string }>((from, to) =>
-      admin
-        .from('lessons')
-        .select('unit_id')
-        .eq('company_id', companyId)
-        .eq('status', 'active')
-        .range(from, to),
-    ),
-  ]);
-
-  const eligible = units.filter(
-    (u) =>
-      (u.locations.length === 0 || u.locations.includes(location)) &&
-      (position === 'all' || u.positions.length === 0 || u.positions.includes(position)),
-  );
-  const byUnit = new Map<string, { id: string; type: string; difficulty: number }[]>();
-  for (const q of questions) {
-    byUnit.set(q.unit_id, [...(byUnit.get(q.unit_id) ?? []), q]);
-  }
-  const withLesson = new Set(lessons.map((l) => l.unit_id));
-  return { units: eligible, byUnit, withLesson };
+function loadCandidates(companyId: string, location: string, position: string) {
+  return loadCandidateUnits(admin, companyId, location, position);
 }
 
-async function loadKnowledge(userId: string): Promise<KnowledgeRow[]> {
-  return fetchAll<KnowledgeRow>((from, to) =>
-    admin
-      .from('employee_knowledge')
-      .select('unit_id, card, due, state, lapses, last_rating, last_question_id, last_reviewed_at')
-      .eq('user_id', userId)
-      .range(from, to),
-  );
+function loadKnowledge(userId: string) {
+  return loadKnowledgeRows(admin, userId);
 }
 
 // ── home ─────────────────────────────────────────────────────────────────────
 
-interface AreaStats {
-  area: Area;
-  label: string;
-  total: number;
-  assessed: number;
-  known: number;
-  recall: number | null;
-}
-
 /**
  * Coverage and recall per area over the units this person trains on, plus
- * the gaps this week's challenges are picked from.
+ * the gaps this week's challenges are picked from (_shared/knowledgeStats.ts,
+ * the same maths the manager dashboard uses).
  */
 async function areaStats(
   companyId: string,
@@ -301,67 +196,14 @@ async function areaStats(
     loadCandidates(companyId, location, position),
     loadKnowledge(userId),
   ]);
-  const known = new Map(knowledge.map((k) => [k.unit_id, k]));
-  // Midnight UTC of next Monday is within a day of the local week's end —
-  // close enough for sizing a review challenge.
-  const weekEnd = Date.parse(`${weekStart(today)}T00:00:00Z`) + 7 * 24 * 3600 * 1000;
-
-  const areas = new Map<
-    Area,
-    { total: number; assessed: number; known: number; recallSum: number }
-  >();
-  let dueNow = 0;
-  const gaps: ChallengeGaps = { unassessed: 0, weak: 0, dueThisWeek: 0, challengeReady: false };
-  let withQuestions = 0;
-  let assessedTotal = 0;
-  let challengeUnits = 0;
-  for (const u of units) {
-    const questions = byUnit.get(u.id);
-    if (!questions) continue;
-    withQuestions++;
-    const area = areaOf({ sourceType: u.source_type, topic: u.topic, importance: u.importance });
-    const a = areas.get(area) ?? { total: 0, assessed: 0, known: 0, recallSum: 0 };
-    a.total++;
-    const k = known.get(u.id);
-    if (k) {
-      a.assessed++;
-      assessedTotal++;
-      const recall = scheduler.get_retrievability(reviveCard(k.card), now, false);
-      a.recallSum += recall;
-      if (recall >= KNOWN_RECALL && k.state === 2) a.known++;
-      const due = Date.parse(k.due);
-      if (due <= now.getTime()) dueNow++;
-      if (due < weekEnd) gaps.dueThisWeek++;
-      if (isWeak({ lastRating: k.last_rating, state: k.state, lapses: k.lapses })) gaps.weak++;
-      if (isChallengeCandidate(k, questions)) challengeUnits++;
-    } else {
-      gaps.unassessed++;
-    }
-    areas.set(area, a);
-  }
-  // Same test the planner uses before it hands out challenge questions.
-  gaps.challengeReady =
-    challengeUnits > 0 && assessedTotal / withQuestions >= CHALLENGE_MIN_COVERAGE;
-
-  return {
-    gaps,
-    areas: (Object.keys(AREA_LABELS) as Area[])
-      .filter((key) => areas.has(key))
-      .map((key) => {
-        const a = areas.get(key)!;
-        return {
-          area: key,
-          label: AREA_LABELS[key],
-          total: a.total,
-          assessed: a.assessed,
-          known: a.known,
-          // Mean recall over what's been assessed; unassessed units are shown
-          // as coverage, never counted as known.
-          recall: a.assessed ? a.recallSum / a.assessed : null,
-        };
-      }),
-    dueNow,
-  };
+  const { areas, dueNow, gaps } = summarize(
+    units,
+    byUnit,
+    new Map(knowledge.map((k) => [k.unit_id, k])),
+    now,
+    today,
+  );
+  return { areas, dueNow, gaps };
 }
 
 /**
@@ -543,45 +385,8 @@ async function home(companyId: string, userId: string, body: RequestBody): Promi
 
 // ── start ────────────────────────────────────────────────────────────────────
 
-async function sourceRefs(units: UnitRow[]): Promise<Map<string, SourceRef>> {
-  const menuIds = [
-    ...new Set(units.filter((u) => u.source_type === 'menu_item').map((u) => u.source_id)),
-  ];
-  const sopVersionIds = [
-    ...new Set(units.filter((u) => u.source_type === 'sop').map((u) => u.source_id)),
-  ];
-  const [{ data: menu }, { data: versions }] = await Promise.all([
-    menuIds.length
-      ? admin.from('menu_items').select('id, name').in('id', menuIds)
-      : Promise.resolve({ data: [] }),
-    sopVersionIds.length
-      ? admin.from('sop_versions').select('id, sops!inner(id, title)').in('id', sopVersionIds)
-      : Promise.resolve({ data: [] }),
-  ]);
-  const menuName = new Map(
-    ((menu ?? []) as { id: string; name: string }[]).map((m) => [m.id, m.name]),
-  );
-  const sopOf = new Map(
-    ((versions ?? []) as unknown as { id: string; sops: { id: string; title: string } }[]).map(
-      (v) => [v.id, v.sops],
-    ),
-  );
-  const refs = new Map<string, SourceRef>();
-  for (const u of units) {
-    if (u.source_type === 'menu_item') {
-      refs.set(u.id, {
-        type: 'menu_item',
-        id: u.source_id,
-        label: menuName.get(u.source_id) ?? 'Menu',
-      });
-    } else if (u.source_type === 'sop') {
-      const sop = sopOf.get(u.source_id);
-      refs.set(u.id, { type: 'sop', id: sop?.id ?? null, label: sop?.title ?? 'SOP' });
-    } else {
-      refs.set(u.id, { type: 'custom', id: null, label: 'Training' });
-    }
-  }
-  return refs;
+function sourceRefs(units: UnitRow[]): Promise<Map<string, SourceRef>> {
+  return loadSourceRefs(admin, units);
 }
 
 interface MenuRow {

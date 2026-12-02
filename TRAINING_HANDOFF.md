@@ -187,9 +187,27 @@ Test data was deleted afterwards.
 - **Notifications:** deferred. There's no native app build yet, so it's web only for now. The Train home nudge line is the in-app nudge.
 
 ### 4. Phase 5 — Managers
-- Training assignments with a default 7-day deadline.
-- Practical skill sign-offs.
-- A manager dashboard per location: gaps, overdue items, participation. Aggregates only, no leaderboards.
+
+**Dashboard BUILT 2026-12-02** (`training` and `manager` deployed; app code uncommitted). Spec: `~/Downloads/mika-manager-dashboard-plan.md`, MVP read-only.
+- **Shared maths:**
+  - `_shared/knowledgeStats.ts` holds the per-person maths moved out of `training`: `loadUnits`/`unitsFor`/`loadKnowledge(For)`/`summarize`/`sourceRefs`/`recallOf`. `training` behaves the same (checked on Train home).
+  - `_shared/progress.ts` holds readiness (60% coverage, 80% recall, ≥80% of critical facts met with none weak or overdue; under 10% met = not yet assessed; `companies.settings.readiness` can override) and attention ranking. Tested in `__tests__/progress.test.ts`.
+- **New `manager` function:** actions `scope`, `overview`, `team`, `person`, `knowledge` (area → source → fact → question), `issues` and `resolveIssue`.
+  - Admins see every location; managers see their `manager_locations`; others get 403.
+  - No migration and no RLS changes, since it reads with the service role.
+  - The role filter works by position *name* across locations.
+  - Members with no assignment who have trained are counted at their last session's location (`inferred`).
+  - Invited-but-never-signed-in people are left out of the totals.
+- **App:**
+  - Home has a [Team | Ask] switch for `can('view_team')`; Team is `src/features/manager/ManagerOverview`.
+  - New routes `app/manage/{team,person/[userId],knowledge,issues}`, with a stack guard.
+  - Train home has one transparency line.
+- **Verified with Alex's data:** the overview, team, person (missed questions, critical facts), the knowledge drill to question accuracy and issues all match SQL. No console errors.
+- **Not tested:**
+  - a real manager account (scope limited to one location, and the 403s);
+  - people with real location assignments (there are **0** `user_location_assignments` in prod right now).
+
+**Later (not built):** training assignments, practical sign-offs, rank confirmation, inbox snooze/dismiss, question reporting.
 
 ### 5. Full content run (user approval needed, ~$30–35)
 - Generate every eligible dish and SOP at the ~$0.20/source seen in run 3. Thin items are skipped automatically, and kitchen is excluded.
